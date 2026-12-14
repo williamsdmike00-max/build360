@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guessMapping, parseCsv, rowsToContacts } from "./csv";
+import { guessMapping, normalizeStatus, parseCsv, rowsToContacts } from "./csv";
 import { contactName, contactSchema, dealSchema, parseTags } from "./schemas";
 
 describe("parseCsv", () => {
@@ -14,9 +14,27 @@ describe("parseCsv", () => {
   it("keeps newlines inside quoted fields", () => {
     expect(parseCsv('a\n"line1\nline2"')).toEqual([["a"], ["line1\nline2"]]);
   });
+  it("preserves the empty field after a trailing comma", () => {
+    expect(parseCsv("Ann,")).toEqual([["Ann", ""]]);
+  });
+  it("keeps the last row without a trailing newline", () => {
+    expect(parseCsv("first,last\nAnn,Lee")).toEqual([["first", "last"], ["Ann", "Lee"]]);
+  });
+  it("accepts a lone CR as a row separator", () => {
+    expect(parseCsv("Ann\rBob\r")).toEqual([["Ann"], ["Bob"]]);
+  });
+  it("drops whitespace-only rows", () => {
+    expect(parseCsv("Ann\n  \t\nBob\n \t ")).toEqual([["Ann"], ["Bob"]]);
+  });
 });
 
 describe("guessMapping / rowsToContacts", () => {
+  it("maps snake_case headers", () => {
+    expect(guessMapping(["first_name", "email_address"])).toEqual({ first_name: 0, email: 1 });
+  });
+  it("maps a lone Name column to first_name", () => {
+    expect(guessMapping(["Name"])).toEqual({ first_name: 0 });
+  });
   it("maps a GoHighLevel-style export", () => {
     const headers = ["Contact Id", "First Name", "Last Name", "Phone", "Email", "Business Name", "Tags", "Source"];
     const m = guessMapping(headers);
@@ -29,6 +47,17 @@ describe("guessMapping / rowsToContacts", () => {
     const m = guessMapping(["Full Name", "Status"]);
     const [c] = rowsToContacts([["Mary Ann Smith", "Client"]], m);
     expect(c).toMatchObject({ first_name: "Mary", last_name: "Ann Smith", status: "customer" });
+  });
+});
+
+describe("normalizeStatus", () => {
+  it.each([
+    ["Won", "customer"],
+    [" LOST ", "inactive"],
+    [undefined, "lead"],
+    ["unknown", "lead"],
+  ])("normalizes %j to %s", (input, expected) => {
+    expect(normalizeStatus(input)).toBe(expected);
   });
 });
 
