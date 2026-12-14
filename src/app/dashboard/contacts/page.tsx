@@ -85,7 +85,10 @@ export default async function ContactsPage({ searchParams }: PageProps<"/dashboa
           <h1 className="display text-5xl leading-none">Contacts</h1>
           <p className="mt-3 text-muted-foreground">Every lead and customer, with their history and your next step.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/dashboard/contacts/forms">Lead forms</Link>
+          </Button>
           <Button asChild variant="outline">
             <Link href="/dashboard/contacts/import">
               <Upload /> Import CSV
