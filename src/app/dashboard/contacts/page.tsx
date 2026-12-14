@@ -87,6 +87,9 @@ export default async function ContactsPage({ searchParams }: PageProps<"/dashboa
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
+            <Link href="/dashboard/contacts/sequences">Email sequences</Link>
+          </Button>
+          <Button asChild variant="outline">
             <Link href="/dashboard/contacts/forms">Lead forms</Link>
           </Button>
           <Button asChild variant="outline">

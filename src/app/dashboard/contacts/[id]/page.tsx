@@ -12,6 +12,10 @@ import { getPrimaryBusiness, requireUser } from "@/lib/auth";
 import { formatMoney } from "@/lib/finance/decimal";
 import { CONTACT_STATUSES, contactName } from "@/lib/crm/schemas";
 import { deleteContact, updateContact } from "../../crm-actions";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { enrollContact } from "../sequences/actions";
+import { SendingNotice } from "../sequences/sending-notice";
 
 export const metadata: Metadata = { title: "Contact" };
 
@@ -19,7 +23,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TYPE_LABEL: Record<string, string> = { note: "Note", call: "Call", email: "Email", meeting: "Meeting", system: "Update" };
 const STATUS_LABEL = Object.fromEntries(CONTACT_STATUSES.map((s) => [s.value, s.label]));
 
-export default async function ContactPage({ params }: PageProps<"/dashboard/contacts/[id]">) {
+export default async function ContactPage({ params, searchParams }: PageProps<"/dashboard/contacts/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const user = await requireUser();
@@ -29,13 +33,19 @@ export default async function ContactPage({ params }: PageProps<"/dashboard/cont
   const { data: contact } = await supabase.from("crm_contacts").select("*").eq("id", id).eq("business_id", business.id).maybeSingle();
   if (!contact) notFound();
 
-  const [{ data: activities }, { data: followUps }, { data: deals }, { data: stages }] = await Promise.all([
+  const [{ data: activities }, { data: followUps }, { data: deals }, { data: stages }, sequences, enrolled] = await Promise.all([
     supabase.from("crm_activities").select("id, type, body, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(100),
     supabase.from("tasks").select("id, title, updated_at, due_date, status").eq("contact_id", id).order("status").order("due_date", { ascending: true, nullsFirst: false }),
     supabase.from("crm_deals").select("id, title, value, closed_at, crm_stages(name, kind)").eq("contact_id", id).order("created_at", { ascending: false }),
     supabase.from("crm_stages").select("id, name, sort_order").eq("business_id", business.id).order("sort_order"),
+    supabase.from("crm_sequences").select("id,name").eq("business_id", business.id).eq("enabled", true).order("name"),
+    supabase.from("crm_sequence_enrollments").select("sequence_id,status,crm_sequences(name)")
+      .eq("business_id", business.id).eq("contact_id", id)
+      .returns<{ sequence_id: string; status: string; crm_sequences: { name: string } }[]>(),
   ]);
 
+  const { enrollment } = await searchParams;
+  const available = sequences.data?.filter((s) => !enrolled.data?.some((e) => e.sequence_id === s.id));
   const name = contactName(contact);
   const currency = business.currency ?? "USD";
   const today = new Date().toISOString().slice(0, 10);
@@ -117,6 +127,33 @@ export default async function ContactPage({ params }: PageProps<"/dashboard/cont
         </div>
 
         <aside className="space-y-10">
+          <section className="space-y-4 text-sm">
+            <h2 className="kicker"><Link className="underline" href="/dashboard/contacts/sequences">Email sequences</Link></h2>
+            {enrollment === "added" && <p role="status">Contact added to the sequence.</p>}
+            {enrollment === "failed" && <p role="alert">Could not enroll this contact. Check their email and sequence status.</p>}
+            {enrolled.data?.map((e) => (
+              <p key={e.sequence_id} className="flex justify-between gap-3">
+                <Link className="break-all underline" href={`/dashboard/contacts/sequences?sequence=${e.sequence_id}`}>{e.crm_sequences.name}</Link>
+                <span className="text-muted-foreground">{e.status}</span>
+              </p>
+            ))}
+            {contact.unsubscribed_at ? <p>This contact has unsubscribed from email.</p>
+              : !contact.email ? <p>Add an email address to enroll this contact.</p>
+              : sequences.error || enrolled.error ? <p>Unable to load sequences.</p>
+              : available?.length ? (
+                <>
+                  <SendingNotice />
+                  <form action={enrollContact.bind(null, contact.id)} className="space-y-3">
+                    <Select name="sequence" aria-label="Email sequence" required defaultValue="">
+                      <option value="" disabled>Choose a sequence</option>
+                      {available.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </Select>
+                    <Button variant="outline" size="sm">Add to sequence</Button>
+                  </form>
+                </>
+              ) : <p>No enabled sequences available for this contact.</p>}
+          </section>
+
           <section className="space-y-4">
             <h2 className="kicker">Follow-ups</h2>
             {(followUps ?? []).length > 0 && (
