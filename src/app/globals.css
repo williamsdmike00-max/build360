@@ -1,26 +1,151 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* BUILD360 brand palette (see spec section 3) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0rem;
+  --background: #f4f1ea;
+  --foreground: #0b172a;
+  --card: #fbfaf6;
+  --card-foreground: #0b172a;
+  --popover: #fbfaf6;
+  --popover-foreground: #0b172a;
+  --primary: #0b172a;
+  --primary-foreground: #f4f1ea;
+  --secondary: #ebe6da;
+  --secondary-foreground: #182b45;
+  --muted: #ece7dc;
+  --muted-foreground: #5c5647;
+  --accent: #a8862a;
+  --accent-foreground: #0b172a;
+  --destructive: #b42318;
+  --success: #15803d;
+  --warning: #b45309;
+  --border: #d9d3c4;
+  --rule: #0b172a;
+  --input: #c9c1ae;
+  --ring: #a8862a;
+  --navy: #0b172a;
+  --navy-2: #182b45;
+  --gold: #a8862a;
+  --gold-bright: #d4af37;
+  --paper: #f4f1ea;
+  --sidebar: #efebe1;
+  --sidebar-foreground: #0b172a;
+  --sidebar-accent: #e4ddcd;
+}
+
+.dark {
+  --background: #0b172a;
+  --foreground: #ede8dc;
+  --card: #0f1d33;
+  --card-foreground: #ede8dc;
+  --popover: #0f1d33;
+  --popover-foreground: #ede8dc;
+  --primary: #ede8dc;
+  --primary-foreground: #0b172a;
+  --secondary: #182b45;
+  --secondary-foreground: #ede8dc;
+  --muted: #13233d;
+  --muted-foreground: #a39d8f;
+  --accent: #d4af37;
+  --accent-foreground: #0b172a;
+  --destructive: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --border: #22344f;
+  --rule: #ede8dc;
+  --input: #2c4268;
+  --ring: #d4af37;
+  --gold: #d4af37;
+  --sidebar: #08111f;
+  --sidebar-foreground: #ede8dc;
+  --sidebar-accent: #13233d;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-navy: var(--navy);
+  --color-navy-2: var(--navy-2);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-paper: var(--paper);
+  --color-rule: var(--rule);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-serif), Georgia, serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Small uppercase monospace label used for section kickers and field captions. */
+  .kicker {
+    @apply font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground;
+  }
+  .display {
+    @apply font-display font-normal tracking-[-0.03em];
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+}
+
+@media print {
+  body:has(.print-plan) {
+    background: white;
+    color: black;
+  }
+  body:has(.print-plan) :is(aside, header) {
+    display: none;
+  }
+  body:has(.print-plan) :is(div:has(main), main) {
+    display: block;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
