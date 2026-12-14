@@ -18,8 +18,8 @@ export function MobileNav() {
           <button className="absolute inset-0 bg-black/50" aria-label="Close menu" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-sidebar pb-6">
             <div className="flex h-16 items-center justify-between px-6">
-              <Logo light />
-              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" aria-label="Close menu" onClick={() => setOpen(false)}>
+              <Logo />
+              <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => setOpen(false)}>
                 <X />
               </Button>
             </div>

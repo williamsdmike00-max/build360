@@ -1,207 +1,198 @@
 import Link from "next/link";
-import {
-  BarChart3,
-  Calculator,
-  ClipboardCheck,
-  Compass,
-  FileText,
-  Lightbulb,
-  Rocket,
-  Settings2,
-  ShieldCheck,
-  Target,
-  TrendingUp,
-  Users,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { BreakEvenDemo } from "@/components/marketing/break-even-demo";
 import { BUSINESS_STAGES } from "@/lib/business/constants";
 
-const FRAMEWORK = [
-  { letter: "B", name: "Business Validation", text: "Find out if your idea is worth pursuing before you spend real money.", icon: Lightbulb },
-  { letter: "U", name: "Understand the Market", text: "Know your customers, your competitors and where you fit.", icon: Compass },
-  { letter: "I", name: "Income and Investment", text: "Startup costs, pricing, break-even and cash flow you can trust.", icon: Calculator },
-  { letter: "L", name: "Launch Strategy", text: "A clear 30-, 60- and 90-day plan with milestones.", icon: Rocket },
-  { letter: "D", name: "Develop Systems", text: "Procedures, automation and tools so the business runs without you.", icon: Settings2 },
-  { letter: "360", name: "Continuous Improvement", text: "Track KPIs, fix root causes and spot growth opportunities.", icon: TrendingUp },
+const METHOD = [
+  { key: "B", name: "Business validation", text: "Find out if the idea is worth pursuing before you spend real money." },
+  { key: "U", name: "Understand the market", text: "Who buys, who you're up against, and where you fit." },
+  { key: "I", name: "Income and investment", text: "Startup costs, pricing, break-even and cash flow you can check." },
+  { key: "L", name: "Launch strategy", text: "A 30-, 60- and 90-day plan with milestones you can hit." },
+  { key: "D", name: "Develop systems", text: "Procedures and tools so the business runs without you in every room." },
+  { key: "360", name: "Continuous improvement", text: "Watch the few numbers that matter and fix the root cause first." },
 ];
 
-const FEATURES = [
-  { title: "AI Business Advisor", text: "Ask in plain English. Get answers from specialist advisors for strategy, finance, marketing, operations and more.", icon: Users },
-  { title: "Readiness assessment", text: "A weighted 100-point rubric that shows what's strong, what's missing and what must be fixed first.", icon: ClipboardCheck },
-  { title: "Financial Center", text: "Break-even, pricing, cash flow, loan and CAC calculators built on precise, tested math.", icon: BarChart3 },
-  { title: "Business plan generator", text: "Editable plans formatted for lenders, investors or your own team.", icon: FileText },
-  { title: "Action plans and KPIs", text: "Prioritized next steps, milestones and the numbers that matter for your stage.", icon: Target },
-  { title: "Honest by design", text: "We never invent numbers. Missing information is flagged, and assumptions are labeled.", icon: ShieldCheck },
+const TOOLS = [
+  { name: "AI Business Advisor", text: "Ask in plain English. Strategy, finance, marketing and operations specialists answer together." },
+  { name: "Readiness assessment", text: "A weighted 100-point review. Unknowns stay unknown, and serious risks can't be outscored." },
+  { name: "Financial Center", text: "Break-even, pricing, cash flow, loans and customer economics on tested decimal math." },
+  { name: "Business plan", text: "Editable plans laid out for a lender, an investor or your own team." },
+  { name: "Action plan and KPIs", text: "Prioritized next steps and the handful of numbers worth watching at your stage." },
 ];
 
 const PLANS = [
-  { name: "Free", tagline: "Get clarity on your idea", features: ["Business profile and onboarding", "Starter action plan", "Core financial calculators", "Readiness snapshot"] },
-  { name: "Professional", tagline: "Run and grow your business", features: ["Everything in Free", "AI Business Advisor", "Full readiness assessment with history", "Business plan generator with export"], highlight: true },
-  { name: "Premium", tagline: "For serious growth and teams", features: ["Everything in Professional", "Advanced forecasting and scenarios", "Team members", "Priority support"] },
+  { name: "Free", note: "Get clear on the idea" },
+  { name: "Professional", note: "Run and grow the business" },
+  { name: "Premium", note: "Serious growth and teams" },
 ];
 
-const FAQ = [
-  { q: "Do I need business experience or AI knowledge?", a: "No. BUILD360 asks simple questions in plain English and explains every recommendation. You never have to write a prompt." },
-  { q: "Will BUILD360 make up numbers about my business?", a: "No. If information is missing, BUILD360 tells you what it needs. Financial results come from tested calculators, not AI guesses." },
-  { q: "Can BUILD360 guarantee my business will succeed?", a: "No tool can. BUILD360 helps you make better-informed decisions and spot risks early. For legal, tax or investment decisions, talk to a qualified professional." },
-  { q: "What if I don't know some answers during setup?", a: "Skip them. You can fill them in later, and BUILD360 will show you which missing answers matter most." },
+const PLAN_ROWS: [string, boolean, boolean, boolean][] = [
+  ["Business profile and starter action plan", true, true, true],
+  ["Financial calculators", true, true, true],
+  ["AI Business Advisor", false, true, true],
+  ["Full readiness assessment with history", false, true, true],
+  ["Business plan with PDF and Word export", false, true, true],
+  ["Advanced forecasting and scenarios", false, false, true],
+  ["Team members", false, false, true],
 ];
+
+const QUESTIONS = [
+  { q: "Do I need business experience or AI know-how?", a: "No. BUILD360 asks simple questions and explains every recommendation. You never write a prompt." },
+  { q: "Will it make up numbers about my business?", a: "No. Missing information is flagged and you're asked for it. Every financial figure comes from a calculator with the formula shown." },
+  { q: "Can it guarantee my business will succeed?", a: "Nothing can. It helps you decide with better information and spot risks early. For legal, tax or investment decisions, talk to a licensed professional." },
+  { q: "What if I don't know an answer during setup?", a: "Skip it. You can add it later, and BUILD360 shows which missing answers matter most." },
+];
+
+function Section({ id, kicker, title, children }: { id?: string; kicker: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-8 border-t border-rule py-20">
+      <div className="grid gap-10 md:grid-cols-[1fr_2fr]">
+        <div>
+          <p className="kicker mb-4">{kicker}</p>
+          <h2 className="display text-4xl leading-[1.05] md:text-5xl">{title}</h2>
+        </div>
+        <div>{children}</div>
+      </div>
+    </section>
+  );
+}
 
 export default function HomePage() {
   return (
-    <>
+    <div className="mx-auto max-w-[1240px] px-6 md:px-14">
       {/* Hero */}
-      <section className="bg-navy text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 lg:grid-cols-2 lg:py-28">
-          <div className="space-y-6">
-            <Badge variant="gold" className="bg-gold/20 text-gold">For entrepreneurs at every stage</Badge>
-            <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-5xl">
-              Your Business. Your Vision. <span className="text-gold">Your AI Business Advisor.</span>
-            </h1>
-            <p className="max-w-xl text-lg text-white/80">
-              BUILD360 helps entrepreneurs evaluate ideas, understand their finances, build business plans, improve
-              operations and make informed business decisions.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild variant="gold" size="lg">
-                <Link href="/register">Start Your Free Business Assessment</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="border-white/30 bg-transparent text-white hover:bg-white/10">
-                <Link href="#features">Explore BUILD360</Link>
-              </Button>
-            </div>
-            <p className="text-sm text-white/60">Free to start. No credit card required.</p>
+      <section className="grid gap-14 py-16 md:py-24 lg:grid-cols-[7fr_5fr] lg:gap-16">
+        <div>
+          <p className="kicker mb-7">An advisor for business owners</p>
+          <h1 className="display text-[3.4rem] leading-[0.98] sm:text-7xl lg:text-[5.25rem]">
+            Your business.
+            <br />
+            Your vision.
+            <br />
+            <em className="text-gold">Your AI business advisor.</em>
+          </h1>
+          <p className="mt-8 max-w-[34rem] text-lg leading-relaxed text-foreground/80 md:text-[19px]">
+            BUILD360 helps entrepreneurs evaluate ideas, understand their finances, build business plans, improve
+            operations and make informed business decisions.
+          </p>
+          <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-center">
+            <Link href="/register" className="bg-primary px-7 py-4 text-center font-medium text-primary-foreground hover:bg-primary/85">
+              Start Your Free Business Assessment →
+            </Link>
+            <Link href="#method" className="underline decoration-1 underline-offset-[6px] hover:decoration-2">
+              Explore BUILD360
+            </Link>
           </div>
-          <div className="text-foreground">
-            <BreakEvenDemo />
-          </div>
+          <p className="mt-5 text-sm text-muted-foreground">Free to start. No credit card.</p>
+        </div>
+        <div className="lg:self-end">
+          <BreakEvenDemo />
         </div>
       </section>
 
       {/* Stages */}
-      <section className="border-b bg-card">
-        <div className="mx-auto max-w-6xl px-4 py-10">
-          <p className="mb-4 text-center text-sm font-medium text-muted-foreground">Built for wherever you are right now</p>
-          <ul className="flex flex-wrap justify-center gap-2">
-            {BUSINESS_STAGES.map((s) => (
-              <li key={s.value}>
-                <Badge className="px-3 py-1 text-sm">{s.label}</Badge>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <section className="border-t border-rule py-8">
+        <p className="kicker mb-3">Built for wherever you are</p>
+        <p className="max-w-5xl font-display text-xl leading-relaxed text-foreground/85 md:text-2xl">
+          {BUSINESS_STAGES.map((s, i) => (
+            <span key={s.value}>
+              {s.label}
+              {i < BUSINESS_STAGES.length - 1 && <span className="mx-3 text-gold">/</span>}
+            </span>
+          ))}
+        </p>
       </section>
 
-      {/* Framework */}
-      <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight">The BUILD360 method</h2>
-          <p className="mt-3 text-muted-foreground">
-            A structured path from idea to a business that runs and grows. BUILD360 tells you where you are and what
-            to do next.
-          </p>
-        </div>
-        <ol className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {FRAMEWORK.map((f) => (
-            <li key={f.letter}>
-              <Card className="h-full">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 min-w-10 place-items-center rounded-lg bg-navy px-2 font-bold text-gold dark:bg-navy-2">
-                      {f.letter}
-                    </span>
-                    <CardTitle>{f.name}</CardTitle>
-                  </div>
-                  <CardDescription className="pt-2">{f.text}</CardDescription>
-                </CardHeader>
-              </Card>
+      <Section id="method" kicker="The method" title="Six stages, one honest picture of your business.">
+        <ol className="grid border-t border-border sm:grid-cols-2">
+          {METHOD.map((m, i) => (
+            <li key={m.key} className={`border-b border-border py-7 sm:pr-8 ${i % 2 === 1 ? "sm:border-l sm:pl-8" : ""}`}>
+              <p className="font-mono text-xs text-gold">
+                {String(i + 1).padStart(2, "0")} · {m.key}
+              </p>
+              <h3 className="mt-3 font-display text-2xl font-semibold tracking-[-0.01em]">{m.name}</h3>
+              <p className="mt-2 leading-relaxed text-muted-foreground">{m.text}</p>
             </li>
           ))}
         </ol>
-      </section>
+      </Section>
 
-      {/* Features */}
-      <section id="features" className="scroll-mt-20 bg-card py-20">
-        <div className="mx-auto max-w-6xl px-4">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight">A strategist, analyst and operations manager in one place</h2>
-            <p className="mt-3 text-muted-foreground">Everything you need to plan, launch, run and grow, in plain English.</p>
-          </div>
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="rounded-xl border bg-background p-6">
-                <f.icon className="size-6 text-gold" aria-hidden />
-                <h3 className="mt-4 font-semibold">{f.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{f.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Section id="tools" kicker="What's inside" title="A strategist, an analyst and an operations manager.">
+        <dl className="border-t border-border">
+          {TOOLS.map((t) => (
+            <div key={t.name} className="grid gap-2 border-b border-border py-6 md:grid-cols-[14rem_1fr] md:gap-8">
+              <dt className="font-display text-xl font-semibold">{t.name}</dt>
+              <dd className="leading-relaxed text-muted-foreground">{t.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-8 max-w-xl border-l-2 border-gold pl-5 text-foreground/80">
+          We never invent numbers. When something is missing, BUILD360 says so and asks. Assumptions are labeled as
+          assumptions.
+        </p>
+      </Section>
 
-      {/* Pricing */}
-      <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight">Simple plans</h2>
-          <p className="mt-3 text-muted-foreground">Start free. Upgrade when you&apos;re ready for the full advisor. Pricing is announced at launch.</p>
-        </div>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {PLANS.map((p) => (
-            <Card key={p.name} className={p.highlight ? "border-gold ring-2 ring-gold" : undefined}>
-              <CardHeader>
-                {p.highlight && <Badge variant="gold" className="w-fit">Most popular</Badge>}
-                <CardTitle className="text-2xl">{p.name}</CardTitle>
-                <CardDescription>{p.tagline}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2 text-sm">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex gap-2">
-                      <span className="text-success" aria-hidden>✓</span>
-                      {f}
-                    </li>
+      <Section id="pricing" kicker="Plans" title="Start free. Upgrade when the advisor earns it.">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] border-collapse text-left">
+            <caption className="sr-only">Plan comparison</caption>
+            <thead>
+              <tr className="border-y border-rule">
+                <th scope="col" className="py-4 pr-4 font-normal">
+                  <span className="kicker">Pricing announced at launch</span>
+                </th>
+                {PLANS.map((p) => (
+                  <th key={p.name} scope="col" className="px-4 py-4 align-bottom font-normal">
+                    <span className="block font-display text-xl font-semibold">{p.name}</span>
+                    <span className="text-xs text-muted-foreground">{p.note}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PLAN_ROWS.map(([feature, ...included]) => (
+                <tr key={feature} className="border-b border-border">
+                  <th scope="row" className="py-3.5 pr-4 text-[15px] font-normal">{feature}</th>
+                  {included.map((yes, i) => (
+                    <td key={i} className="px-4 py-3.5 font-mono text-sm">
+                      {yes ? <span aria-label="Included">●</span> : <span className="text-muted-foreground/50" aria-label="Not included">—</span>}
+                    </td>
                   ))}
-                </ul>
-                <Button asChild className="mt-6 w-full" variant={p.highlight ? "gold" : "outline"}>
-                  <Link href="/register">{p.name === "Free" ? "Start free" : "Start free, upgrade later"}</Link>
-                </Button>
-              </CardContent>
-            </Card>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Link href="/register" className="mt-8 inline-block bg-primary px-6 py-3.5 font-medium text-primary-foreground hover:bg-primary/85">
+          Start free →
+        </Link>
+      </Section>
+
+      <Section id="questions" kicker="Questions" title="What owners ask first.">
+        <div className="border-t border-border">
+          {QUESTIONS.map((f) => (
+            <details key={f.q} className="group border-b border-border py-5">
+              <summary className="flex cursor-pointer list-none items-baseline justify-between gap-6 font-display text-xl">
+                {f.q}
+                <span className="font-mono text-base text-gold transition-transform group-open:rotate-45" aria-hidden>
+                  +
+                </span>
+              </summary>
+              <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{f.a}</p>
+            </details>
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* FAQ */}
-      <section id="faq" className="scroll-mt-20 bg-card py-20">
-        <div className="mx-auto max-w-3xl px-4">
-          <h2 className="text-center text-3xl font-bold tracking-tight">Frequently asked questions</h2>
-          <div className="mt-10 space-y-3">
-            {FAQ.map((f) => (
-              <details key={f.q} className="group rounded-lg border bg-background p-4">
-                <summary className="cursor-pointer list-none font-medium">
-                  <span className="mr-2 inline-block text-gold transition-transform group-open:rotate-90">›</span>
-                  {f.q}
-                </summary>
-                <p className="mt-3 text-sm text-muted-foreground">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
+      {/* Closing */}
+      <section className="border-t border-rule py-24 text-center">
+        <h2 className="display mx-auto max-w-3xl text-5xl leading-[1.02] md:text-6xl">
+          Find out where your business <em className="text-gold">really</em> stands.
+        </h2>
+        <p className="mx-auto mt-6 max-w-lg text-muted-foreground">A few plain questions. A dashboard and action plan built from your answers.</p>
+        <Link href="/register" className="mt-10 inline-block bg-primary px-8 py-4 font-medium text-primary-foreground hover:bg-primary/85">
+          Start Your Free Business Assessment →
+        </Link>
       </section>
-
-      {/* CTA */}
-      <section className="bg-navy py-16 text-center text-white">
-        <div className="mx-auto max-w-2xl space-y-5 px-4">
-          <h2 className="text-3xl font-bold">Find out where your business stands today</h2>
-          <p className="text-white/75">Answer a few questions and get your personalized dashboard and action plan.</p>
-          <Button asChild variant="gold" size="lg">
-            <Link href="/register">Start Your Free Business Assessment</Link>
-          </Button>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

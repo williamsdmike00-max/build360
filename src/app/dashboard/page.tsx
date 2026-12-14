@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, Info } from "lucide-react";
+import { ArrowRight, Info } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,27 +14,25 @@ import { TaskCheckbox } from "./task-checkbox";
 
 export const metadata: Metadata = { title: "Overview" };
 
-const PRIORITY_BADGE = { high: "destructive", medium: "warning", low: "default" } as const;
+const PRIORITY_BADGE = { high: "gold", medium: "default", low: "default" } as const;
 const ACTIVITY_LABEL: Record<string, string> = {
   onboarding_completed: "Business profile created and starter action plan generated",
   profile_updated: "Business profile updated",
 };
 
-function Kpi({ label, value, hint, missing }: { label: string; value?: string | null; hint?: string; missing?: string }) {
+function Kpi({ label, value, hint, missing, text }: { label: string; value?: string | null; hint?: string; missing?: string; text?: boolean }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{label}</CardDescription>
-        {value != null ? (
-          <p className="text-2xl font-bold tabular-nums">{value}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">Not enough data.</span> {missing}
-          </p>
-        )}
-      </CardHeader>
-      {hint && value != null && <CardContent className="pt-0 text-xs text-muted-foreground">{hint}</CardContent>}
-    </Card>
+    <div className="border-b border-border p-5 sm:border-r lg:border-b-0 [&:last-child]:border-r-0">
+      <p className="kicker">{label}</p>
+      {value != null ? (
+        <p className={text ? "mt-3 font-display text-lg leading-snug" : "num mt-3 text-[1.7rem] leading-none"}>{value}</p>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          <span className="text-foreground">Not enough data.</span> {missing}
+        </p>
+      )}
+      {hint && value != null && <p className="mt-2 text-xs text-muted-foreground">{hint}</p>}
+    </div>
   );
 }
 
@@ -62,8 +60,9 @@ export default async function OverviewPage({ searchParams }: PageProps<"/dashboa
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Welcome{user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}</h1>
-        <p className="text-muted-foreground">Here&apos;s where {business.name} stands today.</p>
+        <p className="kicker mb-3">Overview</p>
+        <h1 className="display text-5xl leading-none">Welcome{user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}.</h1>
+        <p className="mt-3 text-muted-foreground">Here&apos;s where {business.name} stands today.</p>
       </div>
 
       {welcome && (
@@ -74,16 +73,16 @@ export default async function OverviewPage({ searchParams }: PageProps<"/dashboa
       )}
 
       <section aria-labelledby="kpi-heading" className="space-y-3">
-        <h2 id="kpi-heading" className="text-lg font-semibold">
+        <h2 id="kpi-heading" className="kicker">
           {preRevenue ? "Startup snapshot" : "Monthly financial snapshot"}
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid border border-rule bg-card sm:grid-cols-2 lg:grid-cols-4">
           {preRevenue ? (
             <>
               <Kpi label="Startup budget" value={fmt(business.startup_budget)} missing="Add your budget in Account Settings." />
-              <Kpi label="Readiness score" value={null} missing="Your full assessment arrives with the Business Assessment module." />
-              <Kpi label="Action plan progress" value={`${doneCount} of ${(tasks ?? []).length} done`} />
-              <Kpi label="Next milestone" value={openTasks[0]?.title ?? "All caught up"} />
+              <Kpi label="Readiness score" value={null} missing="Arrives with the Business Assessment module." />
+              <Kpi label="Action plan" value={`${doneCount} / ${(tasks ?? []).length}`} hint="steps done" />
+              <Kpi label="Next milestone" text value={openTasks[0]?.title ?? "All caught up"} />
             </>
           ) : (
             <>
@@ -138,9 +137,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/dashboa
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ClipboardCheck className="size-5 text-gold" /> Readiness score
-              </CardTitle>
+              <CardTitle>Readiness score</CardTitle>
               <CardDescription>Not assessed yet</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
@@ -159,14 +156,14 @@ export default async function OverviewPage({ searchParams }: PageProps<"/dashboa
             <CardHeader>
               <CardTitle>Quick tools</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-2">
-              <Button asChild variant="outline" className="justify-between">
+            <CardContent className="grid">
+              <Button asChild variant="ghost" className="justify-between border-b border-border px-0 hover:bg-transparent hover:underline">
                 <Link href="/dashboard/financial-center#break-even">Break-even calculator <ArrowRight /></Link>
               </Button>
-              <Button asChild variant="outline" className="justify-between">
+              <Button asChild variant="ghost" className="justify-between border-b border-border px-0 hover:bg-transparent hover:underline">
                 <Link href="/dashboard/financial-center#pricing">Pricing calculator <ArrowRight /></Link>
               </Button>
-              <Button asChild variant="outline" className="justify-between">
+              <Button asChild variant="ghost" className="justify-between border-b border-border px-0 hover:bg-transparent hover:underline">
                 <Link href="/dashboard/financial-center#cash-flow">Cash flow forecast <ArrowRight /></Link>
               </Button>
             </CardContent>

@@ -7,12 +7,12 @@ export const metadata: Metadata = { title: "Reset your password" };
 
 export default function ForgotPasswordPage() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-2xl">Reset your password</CardTitle>
+    <Card className="border-0 bg-transparent">
+      <CardHeader className="px-0">
+        <CardTitle className="display text-4xl font-normal">Reset your password</CardTitle>
         <CardDescription>Enter your email and we&apos;ll send you a secure reset link.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-5 px-0">
         <ForgotPasswordForm />
         <p className="text-center text-sm"><Link href="/login" className="underline">Back to log in</Link></p>
       </CardContent>

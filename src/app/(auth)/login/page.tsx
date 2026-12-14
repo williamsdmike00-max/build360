@@ -17,12 +17,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = typeof params.next === "string" ? params.next : undefined;
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-2xl">Welcome back</CardTitle>
+    <Card className="border-0 bg-transparent">
+      <CardHeader className="px-0">
+        <CardTitle className="display text-4xl font-normal">Welcome back</CardTitle>
         <CardDescription>Log in to your BUILD360 workspace.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-5 px-0">
         {error && <Alert tone="error">{error}</Alert>}
         <GoogleButton next={next} />
         <div className="flex items-center gap-3 text-xs text-muted-foreground">

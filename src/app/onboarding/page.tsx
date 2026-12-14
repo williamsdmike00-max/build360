@@ -10,8 +10,8 @@ export default async function OnboardingPage() {
   const business = await getPrimaryBusiness(user.id);
   return (
     <main id="main" className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex h-16 max-w-3xl items-center px-4">
+      <header>
+        <div className="mx-auto flex h-20 max-w-3xl items-center border-b border-rule px-4">
           <Logo />
         </div>
       </header>

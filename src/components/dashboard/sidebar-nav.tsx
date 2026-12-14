@@ -19,11 +19,11 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
-              active && "bg-sidebar-accent font-medium text-sidebar-foreground",
+              "flex items-center gap-3 border-l-2 border-transparent px-3 py-2 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+              active && "border-gold bg-sidebar-accent font-medium text-sidebar-foreground",
             )}
           >
-            <m.icon className={cn("size-4 shrink-0", active && "text-gold")} aria-hidden />
+            <m.icon className={cn("size-4 shrink-0 opacity-70", active && "text-gold opacity-100")} strokeWidth={1.5} aria-hidden />
             <span className="truncate">{m.label}</span>
           </Link>
         );

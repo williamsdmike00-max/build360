@@ -5,59 +5,64 @@
 
 /* BUILD360 brand palette (see spec section 3) */
 :root {
-  --radius: 0.625rem;
-  --background: #f7f8fa;
-  --foreground: #172033;
-  --card: #ffffff;
-  --card-foreground: #172033;
-  --popover: #ffffff;
-  --popover-foreground: #172033;
+  --radius: 0rem;
+  --background: #f4f1ea;
+  --foreground: #0b172a;
+  --card: #fbfaf6;
+  --card-foreground: #0b172a;
+  --popover: #fbfaf6;
+  --popover-foreground: #0b172a;
   --primary: #0b172a;
-  --primary-foreground: #ffffff;
-  --secondary: #e8ecf2;
+  --primary-foreground: #f4f1ea;
+  --secondary: #ebe6da;
   --secondary-foreground: #182b45;
-  --muted: #eef1f5;
-  --muted-foreground: #4a5568;
-  --accent: #d4af37;
+  --muted: #ece7dc;
+  --muted-foreground: #5c5647;
+  --accent: #a8862a;
   --accent-foreground: #0b172a;
-  --destructive: #dc2626;
-  --success: #16a34a;
-  --warning: #d97706;
-  --border: #dde2ea;
-  --input: #cbd3df;
-  --ring: #d4af37;
+  --destructive: #b42318;
+  --success: #15803d;
+  --warning: #b45309;
+  --border: #d9d3c4;
+  --rule: #0b172a;
+  --input: #c9c1ae;
+  --ring: #a8862a;
   --navy: #0b172a;
   --navy-2: #182b45;
-  --gold: #d4af37;
-  --sidebar: #0b172a;
-  --sidebar-foreground: #e6ebf2;
-  --sidebar-accent: #182b45;
+  --gold: #a8862a;
+  --gold-bright: #d4af37;
+  --paper: #f4f1ea;
+  --sidebar: #efebe1;
+  --sidebar-foreground: #0b172a;
+  --sidebar-accent: #e4ddcd;
 }
 
 .dark {
   --background: #0b172a;
-  --foreground: #e6ebf2;
-  --card: #122038;
-  --card-foreground: #e6ebf2;
-  --popover: #122038;
-  --popover-foreground: #e6ebf2;
-  --primary: #d4af37;
+  --foreground: #ede8dc;
+  --card: #0f1d33;
+  --card-foreground: #ede8dc;
+  --popover: #0f1d33;
+  --popover-foreground: #ede8dc;
+  --primary: #ede8dc;
   --primary-foreground: #0b172a;
   --secondary: #182b45;
-  --secondary-foreground: #e6ebf2;
-  --muted: #182b45;
-  --muted-foreground: #a9b4c4;
+  --secondary-foreground: #ede8dc;
+  --muted: #13233d;
+  --muted-foreground: #a39d8f;
   --accent: #d4af37;
   --accent-foreground: #0b172a;
-  --destructive: #ef4444;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --border: #24385a;
+  --destructive: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --border: #22344f;
+  --rule: #ede8dc;
   --input: #2c4268;
   --ring: #d4af37;
-  --sidebar: #070f1c;
-  --sidebar-foreground: #e6ebf2;
-  --sidebar-accent: #182b45;
+  --gold: #d4af37;
+  --sidebar: #08111f;
+  --sidebar-foreground: #ede8dc;
+  --sidebar-accent: #13233d;
 }
 
 @theme inline {
@@ -84,6 +89,9 @@
   --color-navy: var(--navy);
   --color-navy-2: var(--navy-2);
   --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-paper: var(--paper);
+  --color-rule: var(--rule);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -91,8 +99,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-serif), Georgia, serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
 }
 
 @layer base {
@@ -101,6 +110,22 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* Small uppercase monospace label used for section kickers and field captions. */
+  .kicker {
+    @apply font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground;
+  }
+  .display {
+    @apply font-display font-normal tracking-[-0.03em];
+  }
+  .num {
+    @apply font-mono tabular-nums;
   }
 }
 

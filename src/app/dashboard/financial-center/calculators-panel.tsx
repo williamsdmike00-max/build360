@@ -46,9 +46,9 @@ function Field({ label, hint, ...input }: { label: string; hint?: string } & Rea
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-muted p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-xl font-bold tabular-nums">{value}</p>
+    <div className="border-t border-rule pt-3">
+      <p className="kicker">{label}</p>
+      <p className="num mt-2 text-2xl">{value}</p>
     </div>
   );
 }
@@ -72,12 +72,12 @@ function Results<T>({ result, children }: { result: CalcResult<T>; children: (v:
 
 function Calc({ id, title, formula, children }: { id: string; title: string; formula: string; children: React.ReactNode }) {
   return (
-    <Card id={id} className="scroll-mt-24">
+    <Card id={id} className="scroll-mt-24 border-rule">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription className="font-mono text-xs">{formula}</CardDescription>
+        <CardDescription className="font-mono text-[11px] leading-relaxed">{formula}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      <CardContent className="space-y-6">{children}</CardContent>
     </Card>
   );
 }
@@ -233,12 +233,12 @@ export function CalculatorsPanel({ currency }: { currency: string }) {
               <div className="h-64 w-full" role="img" aria-label={`Cash balance over ${months} months. Lowest balance ${m(cashResult.value.lowestCash)}.`}>
                 <ResponsiveContainer>
                   <AreaChart data={cashResult.value.rows.map((r, i) => ({ month: i + 1, cash: Number(r.endingCash) }))}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                    <XAxis dataKey="month" stroke="var(--muted-foreground)" fontSize={12} />
-                    <YAxis stroke="var(--muted-foreground)" fontSize={12} width={70} tickFormatter={(v) => formatMoney(v, currency).replace(/\.00$/, "")} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="month" stroke="var(--muted-foreground)" fontSize={11} fontFamily="var(--font-mono)" />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={11} fontFamily="var(--font-mono)" width={70} tickFormatter={(v) => formatMoney(v, currency).replace(/\.00$/, "")} />
                     <Tooltip formatter={(v) => [m(String(v)), "Ending cash"]} labelFormatter={(l) => `Month ${l}`} />
                     <ReferenceLine y={0} stroke="var(--destructive)" />
-                    <Area type="monotone" dataKey="cash" stroke="var(--gold)" fill="var(--gold)" fillOpacity={0.2} isAnimationActive={false} />
+                    <Area type="linear" dataKey="cash" stroke="var(--foreground)" strokeWidth={1.5} fill="var(--gold)" fillOpacity={0.12} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

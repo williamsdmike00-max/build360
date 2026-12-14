@@ -127,22 +127,22 @@ export function OnboardingWizard({ initial, firstName }: { initial?: Record<stri
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-muted-foreground">
+        <p className="kicker">
           {firstName ? `Welcome, ${firstName}. ` : ""}Step {stepIndex + 1} of {steps.length}
         </p>
         <div className="mt-2 flex gap-1.5" aria-hidden>
           {steps.map((s, i) => (
-            <span key={s.id} className={cn("h-1.5 flex-1 rounded-full", i <= stepIndex ? "bg-gold" : "bg-border")} />
+            <span key={s.id} className={cn("h-0.5 flex-1", i <= stepIndex ? "bg-foreground" : "bg-border")} />
           ))}
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">{step.title}</CardTitle>
+      <Card className="border-rule">
+        <CardHeader className="p-8">
+          <CardTitle className="display text-4xl font-normal">{step.title}</CardTitle>
           <CardDescription>{step.description}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-6 p-8 pt-0">
           {step.id === "basics" && (
             <>
               {field("name", "Business name *", text("name", { placeholder: "e.g. Southside Tire & Wheel", required: true }))}
@@ -174,12 +174,12 @@ export function OnboardingWizard({ initial, firstName }: { initial?: Record<stri
                     <label
                       key={s.value}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                        stage === s.value && "border-gold bg-gold/10",
+                        "flex cursor-pointer items-center gap-3 border border-border p-3.5 text-[15px] hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                        stage === s.value && "border-rule bg-card",
                       )}
                     >
                       <input type="radio" name="stage" value={s.value} checked={stage === s.value} onChange={() => set("stage", s.value)} className="sr-only" />
-                      <span className={cn("grid size-5 place-items-center rounded-full border", stage === s.value && "border-gold bg-gold text-navy")}>
+                      <span className={cn("grid size-5 place-items-center rounded-full border border-input", stage === s.value && "border-primary bg-primary text-primary-foreground")}>
                         {stage === s.value && <Check className="size-3" />}
                       </span>
                       {s.label}
@@ -243,7 +243,7 @@ export function OnboardingWizard({ initial, firstName }: { initial?: Record<stri
                   {BUSINESS_OBJECTIVES.map((o) => {
                     const selected = (values.objectives as string[]).includes(o.value);
                     return (
-                      <label key={o.value} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm hover:bg-muted", selected && "border-gold bg-gold/10")}>
+                      <label key={o.value} className={cn("flex cursor-pointer items-center gap-3 border border-border p-3.5 text-[15px] hover:bg-muted", selected && "border-rule bg-card")}>
                         <input
                           type="checkbox"
                           className="size-4 accent-[var(--gold)]"

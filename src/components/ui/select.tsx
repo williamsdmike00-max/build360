@@ -6,7 +6,7 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
   return (
     <select
       className={cn(
-        "flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "flex h-11 w-full border-0 border-b border-input bg-transparent px-0 py-2 text-base focus-visible:border-rule focus-visible:shadow-[0_1px_0_0_var(--rule)] focus-visible:outline-none disabled:opacity-50",
         className,
       )}
       {...props}
