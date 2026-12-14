@@ -1,7 +1,7 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createClient } from "@/lib/supabase/server";
-import { saveAssessment, updateTask, updateTracker } from "@/app/dashboard/workspace-actions";
+import { saveAssessment, saveBusinessPlan, updateTask, updateTracker } from "@/app/dashboard/workspace-actions";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -22,6 +22,21 @@ beforeEach(() => {
     global: { fetch: request },
     auth: { persistSession: false, autoRefreshToken: false },
   }));
+});
+
+test("plan snapshots use server history and protect against a concurrent write", async () => {
+  const plan = { "Target market": "Current edits" };
+  const previous = { date: "2026-12-14T00:00:00.000Z", plan: {} };
+  request.mockResolvedValueOnce(Response.json([{ revision: 2, data: { plan: {}, versions: [previous] } }]));
+  request.mockResolvedValueOnce(Response.json([]));
+  expect(await saveBusinessPlan({ plan, change: { action: "snapshot" } }, 2)).toEqual(conflict);
+  const [url, options] = request.mock.calls[1];
+  expect(Object.fromEntries(new URL(String(url)).searchParams)).toMatchObject({
+    business_id: "eq.business", module: "eq.business-plan", revision: "eq.2",
+  });
+  expect(JSON.parse(String(options?.body))).toMatchObject({
+    revision: 3, data: { plan, versions: [{ plan }, previous] },
+  });
 });
 
 test("a conflicted draft cannot create a snapshot", async () => {

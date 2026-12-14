@@ -7,6 +7,7 @@ import { getPrimaryBusiness, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { changeItems, snapshotFields, taskSchema, taskStatus } from "@/lib/workspace/planning";
 import { schemas } from "@/lib/workspace/schemas";
+import { planChange, updatePlan, type PlanData } from "@/lib/workspace/plan-editor";
 import { getRecord, saveRecord } from "@/lib/workspace/store";
 import { areas, type TrackerModule } from "@/lib/workspace/trackers";
 
@@ -21,6 +22,26 @@ type SaveResult = { error?: string; revision?: number };
 
 const conflict = { error: "This changed elsewhere, reload to see the latest" };
 const failure = { error: "We couldn't save your changes. Please try again." };
+
+export async function saveBusinessPlan(input: unknown, revision: number): Promise<
+  { error: string } | { data: PlanData; revision: number }
+> {
+  const { business } = await context();
+  const parsed = planChange.safeParse(input);
+  if (!parsed.success) return { error: "Check the plan sections and required takeaway fields." };
+  try {
+    const current = await getRecord(business.id, "business-plan");
+    if ((current?.revision ?? 0) !== revision) return conflict;
+    const next = updatePlan(current?.data ?? { plan: {} }, parsed.data, new Date().toISOString());
+    const saved = await saveRecord(business.id, "business-plan", next, revision);
+    if (!saved.ok) return conflict;
+    revalidatePath("/dashboard/business-plan", "layout");
+    return { data: saved.record.data, revision: saved.record.revision };
+  } catch (error) {
+    if (error instanceof RangeError) return { error: "Storage is full. Shorten the plan or remove takeaways before saving." };
+    return failure;
+  }
+}
 
 export async function saveAssessment(data: unknown, revision: number, snapshot: boolean): Promise<SaveResult> {
   const { business, supabase } = await context();

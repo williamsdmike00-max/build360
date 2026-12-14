@@ -129,6 +129,20 @@
   }
 }
 
+@media print {
+  body:has(.print-plan) {
+    background: white;
+    color: black;
+  }
+  body:has(.print-plan) :is(aside, header) {
+    display: none;
+  }
+  body:has(.print-plan) :is(div:has(main), main) {
+    display: block;
+    padding: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

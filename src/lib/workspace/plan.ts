@@ -62,10 +62,18 @@ export function buildCoursePlan(workspace: CoursePlanInput) {
   const notes = Object.values(workspace.courseNotes ?? {});
   if (!notes.length) throw new Error("Save a project takeaway first.");
   const plan = { ...workspace.plan };
+  // A later project can fill a gap left by an earlier merge.
+  for (const [index, section] of sections.entries()) {
+    if (plan[section] === "Evidence still needed. " + planPrompts[index] || !plan[section]?.trim())
+      delete plan[section];
+  }
   const append = (section: string, text: string) => {
     if (!sections.includes(section))
       throw new Error("Choose a supported business-plan section.");
-    if (!plan[section]?.includes(text))
+    const present = section === "Supporting references"
+      ? plan[section]?.split("\n\n").includes(text)
+      : plan[section]?.includes(text);
+    if (!present)
       plan[section] = [plan[section], text].filter(Boolean).join("\n\n");
     if (plan[section].length > 10000)
       throw new Error(
