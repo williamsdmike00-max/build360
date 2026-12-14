@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { forecastSchema } from "./forecast-editor";
 import type { TrackerModule } from "@/lib/workspace/trackers";
 
 const key = z.string().max(100);
@@ -59,6 +60,7 @@ const trackers = {
 } satisfies Record<TrackerModule, z.ZodType>;
 
 export const schemas = {
+  forecast: forecastSchema,
   assessment,
   "business-plan": plan,
   "financial-center": z.strictObject({

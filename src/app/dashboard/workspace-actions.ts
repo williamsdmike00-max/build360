@@ -23,6 +23,20 @@ type SaveResult = { error?: string; revision?: number };
 const conflict = { error: "This changed elsewhere, reload to see the latest" };
 const failure = { error: "We couldn't save your changes. Please try again." };
 
+export async function saveForecast(data: unknown, revision: number): Promise<SaveResult> {
+  const { business } = await context();
+  const draft = schemas.forecast.safeParse(data);
+  if (!draft.success) return { error: "Check your scenario names, months and amounts." };
+  try {
+    const saved = await saveRecord(business.id, "forecast", draft.data, revision);
+    if (!saved.ok) return conflict;
+    revalidatePath("/dashboard/financial-center");
+    return { revision: saved.record.revision };
+  } catch {
+    return failure;
+  }
+}
+
 export async function saveBusinessPlan(input: unknown, revision: number): Promise<
   { error: string } | { data: PlanData; revision: number }
 > {
