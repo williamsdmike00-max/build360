@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { sendDueEmails } from "@/lib/crm/sequence-sender";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();

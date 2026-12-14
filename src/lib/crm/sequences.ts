@@ -7,18 +7,26 @@ export function nextSendAt(from: Date, delayDays: number | null) {
   return new Date(from.getTime() + delayDays * 86_400_000).toISOString();
 }
 
-export function signUnsubscribe(secret: string, business: string, contact: string) {
+type Purpose = "unsubscribe" | "confirm";
+
+function signature(secret: string, purpose: Purpose, scope: string) {
   if (!secret) throw new Error("Missing signing secret");
-  const scope = business + "." + contact;
-  return scope + "." + createHmac("sha256", secret).update("unsubscribe:" + scope).digest("hex");
+  return createHmac("sha256", secret).update(purpose + ":" + scope).digest("hex");
 }
 
-export function verifyUnsubscribe(secret: string, token: string) {
-  const [business, contact] = token.split(".");
-  if (!secret || token.length !== 138 || !z.guid().safeParse(business).success ||
-      !z.guid().safeParse(contact).success || !/^[0-9a-f.-]+$/i.test(token)) return null;
-  const expected = signUnsubscribe(secret, business, contact);
-  return timingSafeEqual(Buffer.from(expected), Buffer.from(token)) ? { business, contact } : null;
+export function signEmailLink(secret: string, business: string, email: string, enrollment?: string) {
+  const scope = Buffer.from(JSON.stringify({ business, email: email.trim().toLowerCase(), enrollment })).toString("base64url");
+  return scope + "." + signature(secret, enrollment ? "confirm" : "unsubscribe", scope);
+}
+
+export function verifyEmailLink(secret: string, token: string, purpose: Purpose) {
+  if (!secret || token.length > 1024 || !/^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(token)) return null;
+  const [scope, mac] = token.split(".");
+  if (!timingSafeEqual(Buffer.from(signature(secret, purpose, scope)), Buffer.from(mac))) return null;
+  const parsed = z.object({
+    business: z.guid(), email: z.email(), enrollment: purpose === "confirm" ? z.guid() : z.undefined().optional(),
+  }).safeParse(JSON.parse(Buffer.from(scope, "base64url").toString()));
+  return parsed.success ? parsed.data : null;
 }
 
 function escapeHtml(value: string) {
@@ -34,16 +42,17 @@ export type EmailTemplate = {
   body: string;
 };
 
-export function renderEmail(input: EmailTemplate, url: string) {
+export function renderEmail(input: EmailTemplate, url: string, confirmUrl?: string) {
   const fill = (value: string) => value.replace(/\{\{(first_name|company)\}\}/g,
     (_, key: "first_name" | "company") => input[key] ?? "");
-  const subject = fill(input.subject).replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim();
-  const body = fill(input.body);
+  const subject = (confirmUrl ? "Confirm you want follow-ups from " + input.business_name : fill(input.subject)).replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim();
+  const body = confirmUrl ? "If you requested follow-up emails, confirm below. Otherwise, ignore this email." : fill(input.body);
+  const link = confirmUrl ? '<p><a href="' + escapeHtml(confirmUrl) + '">Confirm follow-ups</a></p>' : "";
   const footer = "Sent by " + input.business_name;
   return {
     subject,
-    text: body + "\n\n" + footer + "\nUnsubscribe: " + url,
-    html: "<p>" + escapeHtml(body).replace(/\r\n?|\n/g, "<br>") + "</p><hr><small>" +
+    text: body + (confirmUrl ? "\n\nConfirm follow-ups: " + confirmUrl : "") + "\n\n" + footer + "\nUnsubscribe: " + url,
+    html: "<p>" + escapeHtml(body).replace(/\r\n?|\n/g, "<br>") + "</p>" + link + "<hr><small>" +
       escapeHtml(footer) + ' &middot; <a href="' + escapeHtml(url) + '">Unsubscribe</a></small>',
     headers: { "List-Unsubscribe": "<" + url + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };

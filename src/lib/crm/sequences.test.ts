@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextSendAt, renderEmail, signUnsubscribe, verifyUnsubscribe } from "./sequences";
+import { nextSendAt, renderEmail, signEmailLink, verifyEmailLink } from "./sequences";
 
 const business = "ae042180-0053-49c6-aafb-790c4aa27b41";
 const contact = "362a4005-3906-4d34-87c5-8095d396868a";
@@ -33,13 +33,18 @@ describe("sequence logic", () => {
     for (const delay of [-1, 1.2, 3651]) expect(() => nextSendAt(from, delay)).toThrow();
   });
 
-  it("binds an unsubscribe token to exactly one contact and business", () => {
-    const token = signUnsubscribe("key", business, contact);
-    expect(verifyUnsubscribe("key", token)).toEqual({ business, contact });
-    expect(verifyUnsubscribe("other", token)).toBeNull();
-    for (const bad of ["", token + ".", token.replace(contact, business), token.replace(business, contact),
-      token.slice(0, -1) + "é", token.slice(0, -1) + "\n"]) {
-      expect(verifyUnsubscribe("key", bad)).toBeNull();
+  it("binds the action, business, normalized recipient and confirmation enrollment", () => {
+    const email = "jo@example.org";
+    const token = signEmailLink("key", business, " Jo@Example.ORG ");
+    const confirm = signEmailLink("key", business, email, contact);
+    expect(verifyEmailLink("key", token, "unsubscribe")).toEqual({ business, email });
+    expect(verifyEmailLink("key", confirm, "confirm")).toEqual({ business, email, enrollment: contact });
+    expect(verifyEmailLink("key", token, "confirm")).toBeNull();
+    expect(verifyEmailLink("key", confirm, "unsubscribe")).toBeNull();
+    expect(verifyEmailLink("other", token, "unsubscribe")).toBeNull();
+    for (const replacement of [signEmailLink("key", contact, email), signEmailLink("key", business, "else@example.org")]) {
+      const tampered = replacement.split(".")[0] + "." + token.split(".")[1];
+      expect(verifyEmailLink("key", tampered, "unsubscribe")).toBeNull();
     }
   });
 });

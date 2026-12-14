@@ -47,9 +47,22 @@ describe("public lead endpoint", () => {
     expect(proof).not.toEqual(proofDigest("secret", formId));
     expect(proof).not.toEqual(submissionProof("secret", "other"));
     expect(rpc).toHaveBeenCalledWith("submit_lead_form", {
-      form_id: formId, ip_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      form_id: formId, submission_id: token.split(".")[1], ip_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
       payload: { name: "Jane", email: "jane@example.org", proof },
     });
+  });
+
+  it("passes the same signed submission ID on replay and rejects a swapped UUID", async () => {
+    rpc.mockResolvedValue({ data: "ok" });
+    for (const submission_id of ["first", "second"]) {
+      expect(await (await send(new URLSearchParams({ ...visitor, token, submission_id }))).json()).toEqual({ code: "ok" });
+    }
+    const id = token.split(".")[1];
+    expect(rpc.mock.calls.map(([, args]) => args.submission_id)).toEqual([id, id]);
+    const fresh = (await (await GET(new Request(url), context)).json()).token.split(".")[1];
+    expect(fresh).not.toBe(id);
+    expect((await send(new URLSearchParams({ ...visitor, token: token.replace(id, fresh) }))).status).toBe(400);
+    expect(rpc).toHaveBeenCalledTimes(2);
   });
 
   it("handles encoded forms, browser redirects and rate limits", async () => {

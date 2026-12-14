@@ -55,10 +55,12 @@ export async function POST(request: Request, { params }: Context) {
   if (input?.website) return reply("ok", 200);
   if (!secret) return reply("invalid", 503);
   const parsed = leadPayload.safeParse(input);
-  if (!parsed.success || !verifyLeadToken(secret, formId, input?.token)) return reply("invalid", 400);
+  const submission = verifyLeadToken(secret, formId, input?.token);
+  if (!parsed.success || !submission) return reply("invalid", 400);
 
   const { data, error } = await leadClient().rpc("submit_lead_form", {
     form_id: formId,
+    submission_id: submission,
     payload: { ...parsed.data, proof: submissionProof(secret, formId) },
     ip_hash: leadIpHash(secret, request.headers),
   });

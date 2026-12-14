@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
-  if (/^\/(?:(?:f|u|api\/lead-forms)\/[^/]+|api\/cron\/sequences)\/?$/.test(request.nextUrl.pathname)) return NextResponse.next();
+  if (/^\/(?:(?:f|u|confirm|api\/lead-forms)\/[^/]+|api\/cron\/sequences)\/?$/.test(request.nextUrl.pathname)) return NextResponse.next();
   return updateSession(request);
 }
 

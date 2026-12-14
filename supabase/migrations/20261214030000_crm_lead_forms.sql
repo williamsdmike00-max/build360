@@ -54,7 +54,20 @@ create table public.crm_lead_submissions_rate (
 alter table public.crm_lead_submissions_rate enable row level security;
 revoke all on public.crm_lead_submissions_rate from public, anon, authenticated;
 
-create function public.submit_lead_form(form_id uuid, payload jsonb, ip_hash text)
+-- Accepted IDs double as the transactional event for form-triggered sequences.
+create table public.crm_lead_submissions (
+  form_id uuid not null references public.crm_lead_forms(id) on delete cascade,
+  submission_id uuid not null,
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  contact_id uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (form_id, submission_id)
+);
+create index crm_submission_expiry on public.crm_lead_submissions(created_at);
+alter table public.crm_lead_submissions enable row level security;
+revoke all on public.crm_lead_submissions from public, anon, authenticated;
+
+create function public.submit_lead_form(form_id uuid, payload jsonb, ip_hash text, submission_id uuid)
 returns text language plpgsql security definer set search_path = '' as $$
 declare
   f public.crm_lead_forms%rowtype;
@@ -67,7 +80,7 @@ declare
   window_start timestamptz := date_bin('10 minutes', now(), timestamptz '2000-01-01 00:00:00+00');
   day_start timestamptz := date_trunc('day', now(), 'UTC');
 begin
-  if payload is null or jsonb_typeof(payload) <> 'object' or octet_length(payload::text) > 32768
+  if submission_id is null or payload is null or jsonb_typeof(payload) <> 'object' or octet_length(payload::text) > 32768
     or ip_hash is null or ip_hash !~ '^[a-f0-9]{64}$' then
     return 'invalid';
   end if;
@@ -88,6 +101,11 @@ begin
     and proof_digest = encode(sha256(convert_to(payload->>'proof', 'UTF8')), 'hex')
     for update;
   if not found then return 'invalid'; end if;
+  delete from public.crm_lead_submissions where created_at < now() - interval '24 hours';
+  if exists (select from public.crm_lead_submissions r
+             where r.form_id = f.id and r.submission_id = $4) then
+    return 'ok';
+  end if;
   select s.* into dest from public.crm_stages s
     join public.crm_pipelines p on p.id = s.pipeline_id
     where s.business_id = f.business_id and (f.pipeline_id is null or p.id = f.pipeline_id)
@@ -126,8 +144,10 @@ begin
   insert into public.crm_activities (business_id, contact_id, deal_id, type, body)
     values (f.business_id, contact, deal, 'note', concat_ws(E'\n', origin,
       case when f.fields @> '{"message":true}' then nullif(trim(payload->>'message'), '') end));
+  insert into public.crm_lead_submissions(form_id, submission_id, business_id, contact_id)
+    values (f.id, $4, f.business_id, contact);
   return 'ok';
 end;
 $$;
-revoke execute on function public.submit_lead_form(uuid,jsonb,text) from public, anon, authenticated, service_role;
-grant execute on function public.submit_lead_form(uuid,jsonb,text) to anon, authenticated;
+revoke execute on function public.submit_lead_form(uuid,jsonb,text,uuid) from public, anon, authenticated, service_role;
+grant execute on function public.submit_lead_form(uuid,jsonb,text,uuid) to anon, authenticated;

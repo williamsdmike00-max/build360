@@ -106,7 +106,7 @@ async function Details({ business, sequence, forms }: { business: string; sequen
         <h3 className="kicker">Steps</h3>
         <p className="text-sm text-muted-foreground">
           {!steps.data.length && "Add a step to enable this sequence. "}
-          Delays start at enrollment or after the previous email. Changing a delay keeps existing due dates.
+          Delays start at confirmation, manual enrollment or after the previous email. Changing a delay keeps existing due dates.
         </p>
         {steps.data.map((step) => (
           <details key={step.id} className="border-t border-rule pt-4">
@@ -128,7 +128,7 @@ async function Details({ business, sequence, forms }: { business: string; sequen
           {enrollments.data.map((e) => (
             <li key={e.id} className="flex flex-wrap justify-between gap-2 py-4">
               {recipient(e)}
-              <span>{e.status} · Step {e.current_step}{e.next_send_at && ` · Due ${date(e.next_send_at)}`}</span>
+              <span>{e.status} · {e.current_step ? "Step " + e.current_step : "Confirmation"}{e.next_send_at && ` · Due ${date(e.next_send_at)}`}</span>
             </li>
           ))}
         </ul>
@@ -136,16 +136,16 @@ async function Details({ business, sequence, forms }: { business: string; sequen
       <section>
         <h3 className="mb-3 font-display text-2xl">Send log</h3>
         <ul className="divide-y border-y border-rule text-sm">
-          {!log.data.length && <li className="py-4">No send attempts yet.</li>}
+          {!log.data.length && <li className="py-4">No deliveries attempted yet.</li>}
           {log.data.map((entry) => (
             <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-4">
               {recipient(entry.crm_sequence_enrollments)}
-              <span>{entry.status} · Step {entry.step_position} · {date(entry.sent_at ?? entry.created_at)}</span>
+              <span>{entry.status} · {entry.step_position ? "Step " + entry.step_position : "Confirmation"} · {date(entry.sent_at ?? entry.created_at)}</span>
               {entry.error && <p className="w-full break-words text-destructive">{entry.error}</p>}
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted-foreground">Showing up to 100 enrollments and the latest 100 send attempts.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Showing up to 100 enrollments and the latest 100 delivery records.</p>
       </section>
     </div>
   );
@@ -155,11 +155,17 @@ export default async function SequencesPage({ searchParams }: { searchParams: Pr
   const user = await requireUser();
   const business = (await getPrimaryBusiness(user.id))!;
   const db = await createClient();
-  const [sequences, forms] = await Promise.all([
+  const now = new Date();
+  const [sequences, forms, queue] = await Promise.all([
     db.from("crm_sequences").select("id,name,enabled,trigger_type,form_id").eq("business_id", business.id).order("name").returns<Sequence[]>(),
     db.from("crm_lead_forms").select("id,name").eq("business_id", business.id).order("name").returns<Option[]>(),
+    db.from("crm_sequence_enrollments").select("next_send_at,crm_sequences!inner(enabled)", { count: "exact" })
+      .eq("business_id", business.id).eq("crm_sequences.enabled", true).lte("next_send_at", now.toISOString())
+      .order("next_send_at").limit(1),
   ]);
-  if (sequences.error || forms.error) throw new Error("Unable to load email sequences.");
+  if (sequences.error || forms.error || queue.error) throw new Error("Unable to load email sequences.");
+  const oldest = queue.data[0]?.next_send_at;
+  const minutes = oldest ? Math.floor((now.getTime() - Date.parse(oldest)) / 60000) : 0;
   const params = await searchParams;
   const selected = sequences.data.find((s) => s.id === params.sequence) ?? sequences.data[0];
   return (
@@ -167,7 +173,8 @@ export default async function SequencesPage({ searchParams }: { searchParams: Pr
       <header>
         <Link className="kicker underline" href="/dashboard/contacts">Contacts</Link>
         <h1 className="display mt-3 text-5xl">Email sequences</h1>
-        <p className="mt-3 text-muted-foreground">Enroll each contact once per sequence, from their contact page or a lead form.</p>
+        <p className="mt-3 text-muted-foreground">Lead form contacts must confirm before follow-ups begin. Manual enrollment requires prior consent.</p>
+        <p className="mt-2 text-sm">Queue depth: {queue.count} due now &middot; Oldest pending: {oldest ? minutes + " min" : "None"}</p>
       </header>
       <SendingNotice />
       {params.error && <p role="alert">Could not save your changes. Check your entries and try again.</p>}

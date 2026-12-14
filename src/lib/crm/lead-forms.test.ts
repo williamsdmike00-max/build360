@@ -48,7 +48,7 @@ describe("lead forms", () => {
     const start = 1800000000000;
     const token = leadToken("salt", id, start);
     expect(verifyLeadToken("salt", id, token, start + 1999)).toBe(false);
-    expect(verifyLeadToken("salt", id, token, start + 2000)).toBe(true);
+    expect(verifyLeadToken("salt", id, token, start + 2000)).toBe(token.split(".")[1]);
     expect(verifyLeadToken("salt", id, token, start + 3600001)).toBe(false);
     expect(verifyLeadToken("salt", "other", token, start + 5000)).toBe(false);
     expect(verifyLeadToken("other", id, token, start + 5000)).toBe(false);

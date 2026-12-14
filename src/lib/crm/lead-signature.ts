@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { randomUUID, createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 function digest(secret: string, value: string) {
   return createHmac("sha256", secret).update(value).digest("hex");
@@ -14,14 +14,18 @@ export function proofDigest(secret: string, id: string) {
 }
 
 export function leadToken(secret: string, id: string, now = Date.now()) {
-  return `${now}.${digest(secret, `form:${id}:${now}`)}`;
+  const scope = now + "." + randomUUID();
+  return scope + "." + digest(secret, "form:" + id + ":" + scope);
 }
 
 export function verifyLeadToken(secret: string, id: string, token: unknown, now = Date.now()) {
-  if (typeof token !== "string" || !/^[1-9]\d{12}\.[a-f0-9]{64}$/.test(token)) return false;
+  if (typeof token !== "string" || !/^[1-9]\d{12}\.[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.[a-f0-9]{64}$/.test(token)) return false;
   const issued = Number(token.slice(0, 13));
   const age = now - issued;
-  return age >= 2000 && age <= 3600000 && timingSafeEqual(Buffer.from(token), Buffer.from(leadToken(secret, id, issued)));
+  const [timestamp, submission, signature] = token.split(".");
+  const expected = digest(secret, "form:" + id + ":" + timestamp + "." + submission);
+  return age >= 2000 && age <= 3600000 && timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+    ? submission : false;
 }
 
 export function leadIpHash(secret: string, headers: Headers) {
