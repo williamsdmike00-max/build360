@@ -12,7 +12,7 @@ import { buildCoursePlan, planPrompts, sections } from "@/lib/workspace/plan";
 import { courseProfile, sectionOutline, type PlanChange, type PlanData, type PlanProfile, type PlanText } from "@/lib/workspace/plan-editor";
 import { wordDocument } from "@/lib/workspace/plan-word";
 
-type Props = { initial: PlanData; revision: number; profile: PlanProfile };
+type Props = { businessId: string; initial: PlanData; revision: number; profile: PlanProfile };
 
 function Preview({ plan }: { plan: PlanText }) {
   return (
@@ -29,7 +29,7 @@ function Preview({ plan }: { plan: PlanText }) {
   );
 }
 
-export function PlanEditor({ initial, revision, profile }: Props) {
+export function PlanEditor({ businessId, initial, revision, profile }: Props) {
   const [saved, setSaved] = useState(initial);
   const [plan, setPlan] = useState(initial.plan);
   const [version, setVersion] = useState(revision);
@@ -54,7 +54,7 @@ export function PlanEditor({ initial, revision, profile }: Props) {
   function save(change: PlanChange, success: string, onSaved?: () => void) {
     startTransition(async () => {
       try {
-        const result = await saveBusinessPlan({ plan, change }, version);
+        const result = await saveBusinessPlan(businessId, { plan, change }, version);
         if ("error" in result) return setMessage(result.error);
         setSaved(result.data);
         setPlan(result.data.plan);

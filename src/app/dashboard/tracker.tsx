@@ -12,12 +12,13 @@ import type { ModuleData } from "@/lib/workspace/schemas";
 import { areas, type TrackerModule, type WorkItem } from "@/lib/workspace/trackers";
 
 type Props = {
+  businessId: string;
   module: Exclude<TrackerModule, "projects">;
   data: ModuleData<"goals">;
   revision: number;
 };
 
-export function Tracker({ module, data, revision }: Props) {
+export function Tracker({ businessId, module, data, revision }: Props) {
   const [, templates, term] = areas[module];
   const [editing, setEditing] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -28,7 +29,7 @@ export function Tracker({ module, data, revision }: Props) {
   function change(input: ItemChange, reset?: () => void) {
     setError("");
     startTransition(async () => {
-      const result = await updateTracker(module, revision, input);
+      const result = await updateTracker(businessId, module, revision, input);
       if (result.error) setError(result.error);
       else reset?.();
     });

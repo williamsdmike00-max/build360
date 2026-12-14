@@ -21,7 +21,7 @@ export default async function FinancialCenterPage() {
           numbers you enter. Empty fields are treated as unknown, never as zero.
         </p>
       </div>
-      <FinancialPanels key={business?.id} currency={business?.currency ?? "USD"} month={month}
+      <FinancialPanels key={business?.id} businessId={business?.id ?? ""} currency={business?.currency ?? "USD"} month={month}
         initial={record?.data ?? addScenario({ scenarios: [], active: 0, actuals: {} }, month)}
         revision={record?.revision ?? 0} />
     </div>

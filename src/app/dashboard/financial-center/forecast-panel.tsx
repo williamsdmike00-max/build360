@@ -23,7 +23,7 @@ const amounts = [
 ] as const;
 const metrics = { revenue: "Revenue", cost: "Cost of sales", expenses: "Operating expenses", profit: "Operating profit" };
 const table = "w-full whitespace-nowrap text-right text-sm tabular-nums [&_tr]:border-b [&_th]:font-medium [&_th]:py-3 [&_td]:py-2 [&_tr>*]:px-2 [&_tr>*:first-child]:text-left";
-type Props = { currency: string; month: string; initial: ForecastData; revision: number };
+type Props = { businessId: string; currency: string; month: string; initial: ForecastData; revision: number };
 
 export function FinancialPanels(props: Props) {
   const [show, setShow] = useState(false);
@@ -41,7 +41,7 @@ export function FinancialPanels(props: Props) {
   );
 }
 
-function ForecastPanel({ currency, month, initial, revision, visible }: Props & { visible: boolean }) {
+function ForecastPanel({ businessId, currency, month, initial, revision, visible }: Props & { visible: boolean }) {
   const [data, setData] = useState(initial);
   const [version, setVersion] = useState(revision);
   const [pending, start] = useTransition();
@@ -79,7 +79,7 @@ function ForecastPanel({ currency, month, initial, revision, visible }: Props & 
     }
     start(async () => {
       try {
-        const result = await saveForecast(parsed.data, version);
+        const result = await saveForecast(businessId, parsed.data, version);
         if (result.revision !== undefined) {
           setVersion(result.revision);
           setData(parsed.data);

@@ -13,7 +13,7 @@ export async function TrackerPage({ module }: { module: Exclude<TrackerModule, "
   return (
     <div className="mx-auto max-w-6xl space-y-10">
       <WorkspaceHeader title={title} guidance={areas[module][0]} />
-      <Tracker module={module} data={record?.data ?? { items: [] }} revision={record?.revision ?? 0} />
+      <Tracker key={business.id} businessId={business.id} module={module} data={record?.data ?? { items: [] }} revision={record?.revision ?? 0} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { TaskCheckbox } from "@/app/dashboard/task-checkbox";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus, Upload } from "lucide-react";
@@ -6,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ContactForm } from "@/components/crm/contact-form";
-import { FollowUpCheckbox } from "@/components/crm/timeline-forms";
 import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness, requireUser } from "@/lib/auth";
 import { CONTACT_STATUSES, contactName } from "@/lib/crm/schemas";
@@ -59,7 +59,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/dashboa
     supabase.from("crm_contacts").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("status", "customer"),
     supabase
       .from("tasks")
-      .select("id, title, due_date, contact_id, crm_contacts(first_name, last_name, email, phone, company)")
+      .select("id, title, updated_at, due_date, contact_id, crm_contacts(first_name, last_name, email, phone, company)")
       .eq("business_id", business.id)
       .not("contact_id", "is", null)
       .neq("status", "done")
@@ -224,7 +224,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/dashboa
                 const c = (Array.isArray(t.crm_contacts) ? t.crm_contacts[0] : t.crm_contacts) as Parameters<typeof contactName>[0] | null;
                 return (
                   <li key={t.id} className="flex gap-3 py-3 text-sm">
-                    <FollowUpCheckbox id={t.id} done={false} title={t.title} />
+                    <TaskCheckbox businessId={business.id} updatedAt={t.updated_at} id={t.id} done={false} title={t.title} />
                     <div className="min-w-0">
                       <p className="font-medium">{t.title}</p>
                       <p className="truncate text-xs text-muted-foreground">

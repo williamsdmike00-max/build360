@@ -1,3 +1,4 @@
+import { TaskCheckbox } from "@/app/dashboard/task-checkbox";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -5,7 +6,7 @@ import { ArrowLeft, Mail, Phone } from "lucide-react";
 import { ContactForm } from "@/components/crm/contact-form";
 import { DealForm } from "@/components/crm/deal-form";
 import { DeleteButton } from "@/components/crm/delete-button";
-import { ActivityForm, FollowUpCheckbox, FollowUpForm } from "@/components/crm/timeline-forms";
+import { ActivityForm, FollowUpForm } from "@/components/crm/timeline-forms";
 import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness, requireUser } from "@/lib/auth";
 import { formatMoney } from "@/lib/finance/decimal";
@@ -30,7 +31,7 @@ export default async function ContactPage({ params }: PageProps<"/dashboard/cont
 
   const [{ data: activities }, { data: followUps }, { data: deals }, { data: stages }] = await Promise.all([
     supabase.from("crm_activities").select("id, type, body, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("tasks").select("id, title, due_date, status").eq("contact_id", id).order("status").order("due_date", { ascending: true, nullsFirst: false }),
+    supabase.from("tasks").select("id, title, updated_at, due_date, status").eq("contact_id", id).order("status").order("due_date", { ascending: true, nullsFirst: false }),
     supabase.from("crm_deals").select("id, title, value, closed_at, crm_stages(name, kind)").eq("contact_id", id).order("created_at", { ascending: false }),
     supabase.from("crm_stages").select("id, name, sort_order").eq("business_id", business.id).order("sort_order"),
   ]);
@@ -125,7 +126,7 @@ export default async function ContactPage({ params }: PageProps<"/dashboard/cont
                   const overdue = !done && t.due_date && t.due_date < today;
                   return (
                     <li key={t.id} className="flex gap-3 py-3 text-sm">
-                      <FollowUpCheckbox id={t.id} done={done} title={t.title} />
+                      <TaskCheckbox businessId={business.id} updatedAt={t.updated_at} id={t.id} done={done} title={t.title} />
                       <div>
                         <p className={done ? "text-muted-foreground line-through" : "font-medium"}>{t.title}</p>
                         {t.due_date && (

@@ -18,7 +18,7 @@ export const taskSchema = z.object({
   status: taskStatus,
   due_date: z.union([z.iso.date(), z.literal("")]).transform((date) => date || null),
 });
-export type Task = Omit<z.infer<typeof taskSchema>, "description"> & { id: string; description: string | null };
+export type Task = Omit<z.infer<typeof taskSchema>, "description"> & { id: string; updated_at: string; description: string | null };
 
 export function groupTasks<T extends { due_date: string | null }>(tasks: T[], today: string) {
   const labels = ["Past due dates", "Next 30 days", "Days 31–60", "Days 61–90", "After 90 days", "No due date"];

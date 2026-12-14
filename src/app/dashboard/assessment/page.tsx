@@ -26,7 +26,7 @@ export default async function AssessmentPage() {
     <div className="mx-auto max-w-6xl space-y-10">
       <WorkspaceHeader title="Business Assessment"
         guidance="Score each category using supporting evidence. This rubric measures readiness and cannot predict success." />
-      <AssessmentEditor initial={record?.data ?? { evidence: {}, gates: {} }} revision={record?.revision ?? 0} />
+      <AssessmentEditor key={business.id} businessId={business.id} initial={record?.data ?? { evidence: {}, gates: {} }} revision={record?.revision ?? 0} />
       <section className="divide-y border-y">
         <h2 className="py-4 font-display text-2xl">Assessment history</h2>
         {!history.length && <p className="py-5 text-muted-foreground">Save a snapshot to keep a dated assessment here.</p>}

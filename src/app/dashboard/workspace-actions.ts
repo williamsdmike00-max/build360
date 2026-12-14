@@ -1,30 +1,30 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getPrimaryBusiness, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { changeItems, snapshotFields, taskSchema, taskStatus } from "@/lib/workspace/planning";
+import { changeItems, taskSchema, taskStatus } from "@/lib/workspace/planning";
 import { schemas } from "@/lib/workspace/schemas";
 import { planChange, updatePlan, type PlanData } from "@/lib/workspace/plan-editor";
 import { getRecord, saveRecord } from "@/lib/workspace/store";
 import { areas, type TrackerModule } from "@/lib/workspace/trackers";
 
-async function context() {
+async function authorizedBusiness(businessId: string) {
   const user = await requireUser();
   const business = await getPrimaryBusiness(user.id);
-  if (!business) redirect("/onboarding");
-  return { business, supabase: await createClient() };
+  return business && business.id === businessId ? business : null;
 }
 
 type SaveResult = { error?: string; revision?: number };
 
+const businessChanged = { error: "Your business changed, reload the page" };
 const conflict = { error: "This changed elsewhere, reload to see the latest" };
 const failure = { error: "We couldn't save your changes. Please try again." };
 
-export async function saveForecast(data: unknown, revision: number): Promise<SaveResult> {
-  const { business } = await context();
+export async function saveForecast(businessId: string, data: unknown, revision: number): Promise<SaveResult> {
+  const business = await authorizedBusiness(businessId);
+  if (!business) return businessChanged;
   const draft = schemas.forecast.safeParse(data);
   if (!draft.success) return { error: "Check your scenario names, months and amounts." };
   try {
@@ -37,10 +37,11 @@ export async function saveForecast(data: unknown, revision: number): Promise<Sav
   }
 }
 
-export async function saveBusinessPlan(input: unknown, revision: number): Promise<
+export async function saveBusinessPlan(businessId: string, input: unknown, revision: number): Promise<
   { error: string } | { data: PlanData; revision: number }
 > {
-  const { business } = await context();
+  const business = await authorizedBusiness(businessId);
+  if (!business) return businessChanged;
   const parsed = planChange.safeParse(input);
   if (!parsed.success) return { error: "Check the plan sections and required takeaway fields." };
   try {
@@ -57,29 +58,20 @@ export async function saveBusinessPlan(input: unknown, revision: number): Promis
   }
 }
 
-export async function saveAssessment(data: unknown, revision: number, snapshot: boolean): Promise<SaveResult> {
-  const { business, supabase } = await context();
+export async function saveAssessment(businessId: string, data: unknown, revision: number, snapshot: boolean): Promise<SaveResult> {
+  const business = await authorizedBusiness(businessId);
+  if (!business) return businessChanged;
   const draft = schemas.assessment.safeParse(data);
   if (typeof snapshot !== "boolean" || !draft.success) return { error: "Check your assessment fields and try again." };
 
   try {
-    const saved = await saveRecord(business.id, "assessment", draft.data, revision);
+    const saved = await saveRecord(business.id, "assessment", draft.data, revision, snapshot);
     if (!saved.ok) return conflict;
+    revalidatePath("/dashboard/assessment");
+    return { revision: saved.record.revision };
   } catch {
     return failure;
   }
-  if (snapshot) {
-    const { error } = await supabase.from("assessments").insert({
-      business_id: business.id,
-      ...snapshotFields(draft.data),
-    });
-    if (error) {
-      revalidatePath("/dashboard/assessment");
-      return { revision: revision + 1, error: "Draft saved. The snapshot failed. Try saving a snapshot again." };
-    }
-  }
-  revalidatePath("/dashboard/assessment");
-  return { revision: revision + 1 };
 }
 
 const itemSchema = schemas.goals.shape.items.element.extend({
@@ -92,8 +84,9 @@ const itemChange = z.union([
   z.object({ action: z.enum(["toggle", "archive", "delete"]), id: z.uuid() }),
 ]);
 
-export async function updateTracker(module: TrackerModule, revision: number, input: unknown): Promise<SaveResult> {
-  const { business } = await context();
+export async function updateTracker(businessId: string, module: TrackerModule, revision: number, input: unknown): Promise<SaveResult> {
+  const business = await authorizedBusiness(businessId);
+  if (!business) return businessChanged;
   const change = itemChange.safeParse(input);
   if (typeof module !== "string" || !Object.hasOwn(areas, module) || module === "projects" || !change.success) {
     return { error: "Check your title and due date and try again." };
@@ -111,27 +104,33 @@ export async function updateTracker(module: TrackerModule, revision: number, inp
   return {};
 }
 
-const taskChange = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("save"), id: z.uuid().optional(), fields: taskSchema }),
-  z.object({ action: z.literal("status"), id: z.uuid(), status: taskStatus }),
-  z.object({ action: z.literal("delete"), id: z.uuid() }),
+const existingTask = { id: z.uuid(), updated_at: z.iso.datetime({ offset: true }) };
+const taskChange = z.union([
+  z.object({ action: z.literal("save"), id: z.undefined().optional(), fields: taskSchema }),
+  z.object({ action: z.literal("save"), ...existingTask, fields: taskSchema }),
+  z.object({ action: z.literal("status"), ...existingTask, status: taskStatus }),
+  z.object({ action: z.literal("delete"), ...existingTask }),
 ]);
 
-export async function updateTask(input: unknown): Promise<SaveResult> {
-  const { business, supabase } = await context();
+export async function updateTask(businessId: string, input: unknown): Promise<SaveResult> {
+  const business = await authorizedBusiness(businessId);
+  if (!business) return businessChanged;
   const parsed = taskChange.safeParse(input);
   if (!parsed.success) return { error: "Check the task title, due date and status." };
   const change = parsed.data;
+  const supabase = await createClient();
   const tasks = supabase.from("tasks");
-  if (change.action === "save" && !change.id) {
+  if (change.id === undefined) {
     const { error } = await tasks.insert({ ...change.fields, business_id: business.id, source: "user" });
     if (error) return failure;
   } else {
     const query = change.action === "delete"
       ? tasks.delete()
       : tasks.update(change.action === "status" ? { status: change.status } : change.fields);
-    const { data, error } = await query.eq("business_id", business.id).eq("id", change.id!).select("id").maybeSingle();
-    if (error || !data) return { error: "Could not change this task. Reload and try again." };
+    const { data, error } = await query.eq("business_id", business.id)
+      .eq("id", change.id).eq("updated_at", change.updated_at).select("id").maybeSingle();
+    if (error) return failure;
+    if (!data) return conflict;
   }
   revalidatePath("/dashboard", "layout");
   return {};

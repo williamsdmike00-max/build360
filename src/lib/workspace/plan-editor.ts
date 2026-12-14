@@ -106,6 +106,7 @@ function storageBytes(value: unknown): number {
 export function updatePlan(current: PlanData, { plan, change }: z.infer<typeof planChange>, date: string) {
   const versions = [...(current.versions ?? [])];
   const courseNotes = { ...current.courseNotes };
+  let protectedVersions = 1;
   const next = { plan, versions, courseNotes };
   if (change.action === "note") courseNotes[change.id] = change.note;
   if (change.action === "remove") delete courseNotes[change.id];
@@ -113,13 +114,24 @@ export function updatePlan(current: PlanData, { plan, change }: z.infer<typeof p
     const replacement = change.action === "restore" ? versions[change.index]?.plan :
       change.action === "apply" ? change.reviewed : plan;
     if (!replacement) throw new Error("Version unavailable.");
-    versions.unshift({ date, plan });
+    if (change.action === "snapshot") {
+      versions.unshift({ date, plan });
+    } else {
+      const stored = current.plan;
+      const differs = Object.keys(stored).length !== Object.keys(plan).length ||
+        Object.keys(stored).some((key) => stored[key] !== plan[key]);
+      versions.unshift({ date, plan: stored });
+      if (differs) {
+        versions.splice(1, 0, { date, plan });
+        protectedVersions = 2;
+      }
+    }
     next.plan = replacement;
   }
 
   let bytes = storageBytes(next);
   while (versions.length > 100 || bytes > 1_000_000) {
-    if (versions.length <= 1) throw new RangeError("Plan exceeds workspace storage.");
+    if (versions.length <= protectedVersions) throw new RangeError("Plan exceeds workspace storage.");
     bytes -= storageBytes(versions.pop()) + 2;
   }
   return next;

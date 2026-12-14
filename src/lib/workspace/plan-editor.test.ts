@@ -42,7 +42,7 @@ test("later takeaways replace evidence gaps without losing earlier references", 
 
 test("apply and restore snapshot current edits, leaving project notes intact", () => {
   const reviewed = { "Target market": "Reviewed" };
-  const current = { plan: {}, courseNotes: { a: note } };
+  const current = { plan, courseNotes: { a: note } };
   const applied = updatePlan(current, { plan, change: { action: "apply", reviewed } }, date);
   expect(applied.versions).toEqual([{ date, plan }]);
   const restored = updatePlan(applied, { plan: reviewed, change: { action: "restore", index: 0 } }, date);
@@ -61,6 +61,9 @@ test("retains newest 100 or fewer under the JSONB byte limit", () => {
   const large = Object.fromEntries(sections.map((name) => [name, "é".repeat(10000)]));
   const recent = { date, plan: large };
   const trimmed = updatePlan({ plan, versions: [recent, recent] }, { plan: large, change: { action: "snapshot" } }, date);
+  expect(() => updatePlan({ plan: large }, {
+    plan: { ...large, "Target market": "Unsaved" }, change: { action: "apply", reviewed: large },
+  }, date)).toThrow(RangeError);
   expect(trimmed.versions).toEqual([recent]);
   const huge = Object.fromEntries(sections.map((name) => [name, "界".repeat(10000)]));
   expect(() => updatePlan({ plan }, { plan: huge, change: { action: "snapshot" } }, date)).toThrow(RangeError);

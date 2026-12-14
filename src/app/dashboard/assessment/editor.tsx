@@ -10,9 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { assess, emptyEvidence, gates, rubric, type Evidence, type Gate } from "@/lib/workspace/assessment";
 import type { ModuleData } from "@/lib/workspace/schemas";
 
-type Props = { initial: ModuleData<"assessment">; revision: number };
+type Props = { businessId: string; initial: ModuleData<"assessment">; revision: number };
 
-export function AssessmentEditor({ initial, revision }: Props) {
+export function AssessmentEditor({ businessId, initial, revision }: Props) {
   const [draft, setDraft] = useState(initial);
   const [version, setVersion] = useState(revision);
   const [message, setMessage] = useState("");
@@ -21,7 +21,7 @@ export function AssessmentEditor({ initial, revision }: Props) {
 
   function save(snapshot: boolean) {
     startTransition(async () => {
-      const result = await saveAssessment(draft, version, snapshot);
+      const result = await saveAssessment(businessId, draft, version, snapshot);
       if (result.revision !== undefined) setVersion(result.revision);
       setMessage(result.error ?? (snapshot ? "Snapshot saved." : "Draft saved."));
     });

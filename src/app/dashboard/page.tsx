@@ -42,7 +42,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/dashboa
   const business = (await getPrimaryBusiness(user.id))!;
   const supabase = await createClient();
   const [{ data: tasks }, { data: activity }] = await Promise.all([
-    supabase.from("tasks").select("id, title, description, status, priority, framework_stage").eq("business_id", business.id).order("sort_order"),
+    supabase.from("tasks").select("id, title, description, status, priority, updated_at, framework_stage").eq("business_id", business.id).order("sort_order"),
     supabase.from("activity_log").select("id, action, created_at").eq("business_id", business.id).order("created_at", { ascending: false }).limit(5),
   ]);
   const welcome = (await searchParams).welcome === "1";
@@ -119,7 +119,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/dashboa
               <ul className="divide-y">
                 {(tasks ?? []).map((t) => (
                   <li key={t.id} className="flex gap-3 py-3">
-                    <TaskCheckbox id={t.id} done={t.status === "done"} title={t.title} />
+                    <TaskCheckbox businessId={business.id} updatedAt={t.updated_at} id={t.id} done={t.status === "done"} title={t.title} />
                     <div className="min-w-0 flex-1">
                       <p className={t.status === "done" ? "text-muted-foreground line-through" : "font-medium"}>{t.title}</p>
                       {t.description && <p className="text-sm text-muted-foreground">{t.description}</p>}

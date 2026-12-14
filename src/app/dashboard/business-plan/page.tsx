@@ -14,7 +14,7 @@ export default async function BusinessPlanPage() {
     <div className="mx-auto max-w-6xl space-y-8">
       <WorkspaceHeader title="Business Plan"
         guidance="Write one section at a time. Start with your business profile or bring in evidence from course projects." />
-      <PlanEditor initial={record?.data ?? { plan: {} }} revision={record?.revision ?? 0} profile={planProfile(business)} />
+      <PlanEditor key={business.id} businessId={business.id} initial={record?.data ?? { plan: {} }} revision={record?.revision ?? 0} profile={planProfile(business)} />
     </div>
   );
 }

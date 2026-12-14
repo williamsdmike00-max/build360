@@ -33,29 +33,31 @@ test("reads only the requested business and module and validates stored data", a
   await expect(getRecord(business, "assessment")).rejects.toThrow();
 });
 
-test("inserts at revision zero and reports a concurrent insert", async () => {
-  request.mockResolvedValueOnce(Response.json([row], { status: 201 }));
-  expect(await saveRecord(business, "assessment", data, 0)).toEqual({ ok: true, record: row });
-  const options = request.mock.calls[0][1]!;
-  expect(options.method).toBe("POST");
-  expect(JSON.parse(String(options.body))).toEqual({ business_id: business, module: "assessment", data });
-  request.mockResolvedValueOnce(Response.json({ code: "23505" }, { status: 409 }));
+test("saves assessment drafts without a snapshot and reports a concurrent insert", async () => {
+  request.mockResolvedValueOnce(Response.json([{ revision: 1 }]));
+  expect(await saveRecord(business, "assessment", data, 0)).toEqual({ ok: true, record: { data, revision: 1 } });
+  const [url, options] = request.mock.calls[0];
+  expect(new URL(String(url)).pathname).toBe("/rest/v1/rpc/save_assessment");
+  expect(JSON.parse(String(options?.body))).toMatchObject({
+    target_business: business, expected_revision: 0, draft: { categories: data }, take_snapshot: false,
+  });
+  request.mockResolvedValueOnce(Response.json([]));
   expect(await saveRecord(business, "assessment", data, 0)).toEqual({ ok: false, reason: "conflict" });
 });
 
 test("updates atomically and reports stale revisions without retrying", async () => {
-  request.mockResolvedValueOnce(Response.json([{ ...row, revision: 3 }]));
-  expect(await saveRecord(business, "assessment", data, 2)).toMatchObject({
-    ok: true, record: { revision: 3 },
+  const goals = { items: [] };
+  request.mockResolvedValueOnce(Response.json([{ revision: 3 }]));
+  expect(await saveRecord(business, "goals", goals, 2)).toEqual({
+    ok: true, record: { revision: 3, data: goals },
   });
   const [url, options] = request.mock.calls[0];
-  expect(options?.method).toBe("PATCH");
-  expect(JSON.parse(String(options?.body))).toEqual({ data, revision: 3 });
-  expect(Object.fromEntries(new URL(String(url)).searchParams)).toMatchObject({
-    business_id: "eq." + business, module: "eq.assessment", revision: "eq.2",
+  expect(new URL(String(url)).pathname).toBe("/rest/v1/rpc/save_workspace_record");
+  expect(JSON.parse(String(options?.body))).toEqual({
+    target_business: business, target_module: "goals", new_data: goals, expected_revision: 2,
   });
   request.mockResolvedValueOnce(Response.json([]));
-  expect(await saveRecord(business, "assessment", data, 2)).toEqual({ ok: false, reason: "conflict" });
+  expect(await saveRecord(business, "goals", goals, 2)).toEqual({ ok: false, reason: "conflict" });
   expect(request).toHaveBeenCalledTimes(2);
 });
 

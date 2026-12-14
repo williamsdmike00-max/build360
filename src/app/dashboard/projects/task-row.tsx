@@ -8,17 +8,17 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { priorities, statuses, type Task } from "@/lib/workspace/planning";
 
-export function TaskRow({ task }: { task?: Task }) {
+export function TaskRow({ businessId, task }: { businessId: string; task?: Task }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useOptimistic(task?.status === "done");
 
-  function mutate(input: unknown, form?: HTMLFormElement, checked?: boolean) {
+  function mutate(input: object, form?: HTMLFormElement, checked?: boolean) {
     setError("");
     startTransition(async () => {
       if (checked !== undefined) setDone(checked);
-      const result = await updateTask(input);
+      const result = await updateTask(businessId, { ...input, id: task?.id, updated_at: task?.updated_at });
       if (result.error) setError(result.error);
       else {
         setEditing(false);
@@ -36,7 +36,7 @@ export function TaskRow({ task }: { task?: Task }) {
               aria-label={`Mark ${task.title} as ${done ? "not done" : "done"}`}
               onChange={(event) => {
                 const checked = event.target.checked;
-                mutate({ action: "status", id: task.id, status: checked ? "done" : "todo" }, undefined, checked);
+                mutate({ action: "status", status: checked ? "done" : "todo" }, undefined, checked);
               }} />
             <div className="space-y-2 text-sm wrap-anywhere">
               <h3 className="text-base font-medium">{task.title}</h3>
@@ -50,7 +50,7 @@ export function TaskRow({ task }: { task?: Task }) {
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit</Button>
             <Button size="sm" variant="ghost" className="text-destructive" onClick={() => {
-              if (confirm(`Delete “${task.title}”?`)) mutate({ action: "delete", id: task.id });
+              if (confirm(`Delete “${task.title}”?`)) mutate({ action: "delete" });
             }}>Delete</Button>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function TaskRow({ task }: { task?: Task }) {
         <form className="grid gap-5 text-sm sm:grid-cols-3" onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
-          mutate({ action: "save", id: task?.id, fields: Object.fromEntries(new FormData(form)) }, form);
+          mutate({ action: "save", fields: Object.fromEntries(new FormData(form)) }, form);
         }}>
           <label className="sm:col-span-3">Title
             <Input name="title" defaultValue={task?.title} maxLength={200} pattern=".*\S.*" required />

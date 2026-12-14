@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useOptimistic, useRef, useTransition } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ACTIVITY_TYPES } from "@/lib/crm/schemas";
-import { addActivity, addFollowUp, setFollowUpDone, type FormState } from "@/app/dashboard/crm-actions";
+import { addActivity, addFollowUp, type FormState } from "@/app/dashboard/crm-actions";
 import { FieldError, SelectField, TextAreaField, TextField } from "./fields";
 
 function useResetOnSuccess(state: FormState) {
@@ -50,25 +50,5 @@ export function FollowUpForm({ contactId }: { contactId: string }) {
         {pending ? "Adding…" : "Add"}
       </Button>
     </form>
-  );
-}
-
-export function FollowUpCheckbox({ id, done, title }: { id: string; done: boolean; title: string }) {
-  const [optimisticDone, setOptimistic] = useOptimistic(done);
-  const [, startTransition] = useTransition();
-  return (
-    <input
-      type="checkbox"
-      className="mt-1 size-4 shrink-0 accent-[var(--gold)]"
-      aria-label={`Mark "${title}" as ${optimisticDone ? "not done" : "done"}`}
-      checked={optimisticDone}
-      onChange={(e) => {
-        const next = e.target.checked;
-        startTransition(async () => {
-          setOptimistic(next);
-          await setFollowUpDone(id, next);
-        });
-      }}
-    />
   );
 }

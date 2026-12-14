@@ -109,19 +109,6 @@ export async function addFollowUp(_: FormState, fd: FormData): Promise<FormState
   return { ok: true };
 }
 
-export async function setFollowUpDone(taskId: string, done: boolean) {
-  const { business, supabase } = await context();
-  if (!uuid.safeParse(taskId).success) return { error: "Invalid task" };
-  const { error } = await supabase
-    .from("tasks")
-    .update({ status: done ? "done" : "todo" })
-    .eq("id", taskId)
-    .eq("business_id", business.id);
-  if (error) return { error: "Could not update the follow-up." };
-  refresh();
-  return {};
-}
-
 // ---------------------------------------------------------------------------
 // Deals
 // ---------------------------------------------------------------------------

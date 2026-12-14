@@ -30,11 +30,68 @@ create trigger workspace_records_editor before update of data, revision on publi
 alter table public.workspace_records enable row level security;
 
 revoke all on public.workspace_records from public, anon, authenticated;
-grant select, delete, insert (business_id, module, data), update (data, revision)
-  on public.workspace_records to authenticated;
+grant select on public.workspace_records to authenticated;
 
 create policy "Read workspace records" on public.workspace_records for select
   using (public.can_access_business(business_id));
-create policy "Write workspace records" on public.workspace_records for all
-  using (public.can_edit_business(business_id))
-  with check (public.can_edit_business(business_id));
+
+-- Only these RPCs can write. A failed compare-and-swap returns zero rows.
+create function public.save_workspace_record(
+  target_business uuid, target_module text, new_data jsonb, expected_revision int
+) returns table(revision int)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.can_edit_business(target_business) is not true then
+    raise insufficient_privilege;
+  end if;
+
+  if expected_revision = 0 then
+    return query
+      insert into public.workspace_records as r (business_id, module, data)
+      values (target_business, target_module, new_data)
+      on conflict (business_id, module) do nothing
+      returning r.revision;
+  else
+    return query
+      update public.workspace_records as r
+      set data = new_data, revision = expected_revision + 1
+      where r.business_id = target_business and r.module = target_module
+        and r.revision = expected_revision
+      returning r.revision;
+  end if;
+end;
+$$;
+revoke execute on function public.save_workspace_record(uuid, text, jsonb, int) from public, anon;
+grant execute on function public.save_workspace_record(uuid, text, jsonb, int) to authenticated;
+
+-- draft is the TypeScript snapshotFields payload. Its categories are the raw draft.
+create function public.save_assessment(
+  target_business uuid, draft jsonb, expected_revision int, take_snapshot boolean
+) returns table(revision int)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.can_edit_business(target_business) is not true then
+    raise insufficient_privilege;
+  end if;
+
+  select saved.revision into revision
+  from public.save_workspace_record(
+    target_business, 'assessment', draft -> 'categories', expected_revision
+  ) as saved;
+  if not found then
+    return;
+  end if;
+
+  if take_snapshot then
+    insert into public.assessments (
+      business_id, total_score, evidence_completeness, categories, blocking_gates
+    ) values (
+      target_business, (draft ->> 'total_score')::numeric,
+      (draft ->> 'evidence_completeness')::numeric, draft -> 'categories', draft -> 'blocking_gates'
+    );
+  end if;
+  return next;
+end;
+$$;
+revoke execute on function public.save_assessment(uuid, jsonb, int, boolean) from public, anon;
+grant execute on function public.save_assessment(uuid, jsonb, int, boolean) to authenticated;

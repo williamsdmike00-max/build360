@@ -1,4 +1,5 @@
 import "server-only";
+import { snapshotFields } from "./planning";
 import { createClient } from "@/lib/supabase/server";
 import { schemas, type WorkspaceModule, type ModuleData } from "@/lib/workspace/schemas";
 
@@ -26,22 +27,22 @@ export async function saveRecord<M extends WorkspaceModule>(
   module: M,
   data: unknown,
   expectedRevision: number,
+  takeSnapshot = false,
 ) {
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || expectedRevision >= 2147483647)
     throw new RangeError("Invalid workspace revision");
 
   const parsed = validate(module, data);
   const client = await createClient();
-  const table = client.from("workspace_records");
-  const query = expectedRevision === 0
-    ? table.insert({ business_id: businessId, module, data: parsed })
-    : table.update({ data: parsed, revision: expectedRevision + 1 })
-        .eq("business_id", businessId)
-        .eq("module", module)
-        .eq("revision", expectedRevision);
+  const args = { target_business: businessId, expected_revision: expectedRevision };
+  const query = module === "assessment"
+    ? client.rpc("save_assessment", {
+        ...args, draft: snapshotFields(parsed as ModuleData<"assessment">), take_snapshot: takeSnapshot,
+      })
+    : client.rpc("save_workspace_record", { ...args, target_module: module, new_data: parsed });
 
-  const { data: row, error } = await query.select(columns).maybeSingle();
-  if (error && !(expectedRevision === 0 && error.code === "23505")) throw error;
-  if (error || !row) return { ok: false, reason: "conflict" } as const;
-  return { ok: true, record: { ...row, data: validate(module, row.data) } } as const;
+  const { data: row, error } = await query.maybeSingle<{ revision: number }>();
+  if (error) throw error;
+  if (!row) return { ok: false, reason: "conflict" } as const;
+  return { ok: true, record: { revision: row.revision, data: parsed } } as const;
 }
