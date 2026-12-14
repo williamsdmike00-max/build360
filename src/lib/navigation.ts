@@ -1,6 +1,7 @@
 import {
   Bot,
   Briefcase,
+  Columns3,
   ClipboardCheck,
   Cpu,
   FileText,
@@ -16,6 +17,7 @@ import {
   ShieldAlert,
   Target,
   UserCog,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +34,8 @@ export interface ModuleNavItem {
 /** Every major module is one click from the sidebar (spec section 7). */
 export const MODULES: ModuleNavItem[] = [
   { slug: "", label: "Overview", icon: LayoutDashboard, phase: 1, summary: "Your business at a glance." },
+  { slug: "contacts", label: "Contacts", icon: Users, phase: 1, summary: "Every lead and customer, with notes, history and follow-ups." },
+  { slug: "pipeline", label: "Pipeline", icon: Columns3, phase: 1, summary: "Drag deals from new lead to won and see what's in play." },
   { slug: "advisor", label: "AI Business Advisor", icon: Bot, phase: 3, summary: "Ask anything in plain English and get answers from specialist advisors." },
   { slug: "assessment", label: "Business Assessment", icon: ClipboardCheck, phase: 2, summary: "Your 100-point readiness score with evidence, gaps and decision gates." },
   { slug: "business-plan", label: "Business Plan", icon: FileText, phase: 4, summary: "Generate, edit and export a lender-, investor- or internal-ready plan." },

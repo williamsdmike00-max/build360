@@ -18,6 +18,7 @@ const PRIORITY_BADGE = { high: "gold", medium: "default", low: "default" } as co
 const ACTIVITY_LABEL: Record<string, string> = {
   onboarding_completed: "Business profile created and starter action plan generated",
   profile_updated: "Business profile updated",
+  contacts_imported: "Contacts imported",
 };
 
 function Kpi({ label, value, hint, missing, text }: { label: string; value?: string | null; hint?: string; missing?: string; text?: boolean }) {

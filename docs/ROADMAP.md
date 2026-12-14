@@ -15,6 +15,14 @@ The master spec is large, so BUILD360 is built in phases. Each phase ships somet
 - Financial Center: break-even, pricing and markup, profit and margin, startup costs, cash flow forecast with chart, scenario comparison, CAC and lifetime value, loan payment
 - Calculation library using decimal math, with 38 unit tests
 
+## CRM track (GoHighLevel replacement)
+
+Built in alongside the phases so BUILD360 can replace a paid CRM.
+
+- **Step 1, CRM core (done):** contacts with tags, status and lead source; a notes and activity timeline; follow-up tasks with due dates; a drag-and-drop deal pipeline with won/lost tracking; CSV import that reads GoHighLevel exports and skips duplicate emails.
+- **Step 2, lead capture and follow-up:** embeddable lead forms that create a contact and a deal; automatic email follow-up sequences (needs an email sending service and a verified domain); unsubscribe handling.
+- **Step 3, later:** SMS (paid per message), booking calendar, more pipelines and custom stages, agency sub-accounts.
+
 ## Phase 2: Assessment, tasks and KPIs
 
 - Weighted 100-point readiness assessment (spec section 10), with Unknown for unassessed categories, confidence, evidence completeness, decision gates and history
